@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekend Configuration</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #2a2a2a;
+            padding: 30px;
+            border-radius: 8px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #aaa;
+            font-size: 14px;
+        }
+        input[type="datetime-local"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        input[type="datetime-local"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #4af;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #444;
+        }
+        .section:last-child {
+            border-bottom: none;
+        }
+        .section h2 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 18px;
+            color: #4af;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+        button {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-primary {
+            background: #4af;
+            color: #000;
+        }
+        .btn-primary:hover {
+            background: #6cf;
+        }
+        .btn-secondary {
+            background: #444;
+            color: #fff;
+        }
+        .btn-secondary:hover {
+            background: #555;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 4px;
+            text-align: center;
+            display: none;
+        }
+        .message.success {
+            background: #2d5;
+            color: #000;
+        }
+        .message.error {
+            background: #f44;
+            color: #fff;
+        }
+        .info-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #4af;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .duration-helpers {
+            display: flex;
+            gap: 5px;
+            margin-top: 5px;
+            flex-wrap: wrap;
+        }
+        .btn-duration {
+            padding: 4px 8px;
+            background: #333;
+            color: #aaa;
+            border: 1px solid #444;
+            border-radius: 3px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .btn-duration:hover {
+            background: #444;
+            color: #fff;
+        }
+        .preset-section {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 30px;
+        }
+        .preset-section h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: #f84;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-preset {
+            padding: 8px 16px;
+            background: #333;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .btn-preset:hover {
+            background: #444;
+            border-color: #4af;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/track-viewer.html" class="back-link">&larr; Back to Track Viewer</a>
+        <h1>Weekend Configuration</h1>
+
+        <div class="preset-section">
+            <h3>Quick Presets</h3>
+            <div class="preset-buttons">
+                <button type="button" class="btn-preset" onclick="applyPreset('now')">Start from Now</button>
+                <button type="button" class="btn-preset" onclick="applyPreset('in5m')">Start in 5 minutes</button>
+                <button type="button" class="btn-preset" onclick="applyPreset('in1h')">Start in 1 hour</button>
+                <button type="button" class="btn-preset" onclick="applyPreset('custom')">Custom Schedule</button>
+            </div>
+            <div class="info-text" style="margin-top: 10px;">
+                Presets: FP1 (55m) → 5m gap → FP2 (55m) → 5m gap → Qualifying (55m) → 5m gap → Race (10 laps)
+            </div>
+        </div>
+
+        <form id="configForm">
+            <div class="section">
+                <h2>Free Practice 1</h2>
+                <div class="form-group">
+                    <label for="fp1Start">Start Time</label>
+                    <input type="datetime-local" id="fp1Start" required>
+                    <div class="duration-helpers">
+                        <button type="button" class="btn-duration" onclick="setToNow('fp1Start')">Now</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('fp1Start', 5)">+5m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('fp1Start', 15)">+15m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('fp1Start', 30)">+30m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('fp1Start', 60)">+1h</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="fp1Duration">Duration (minutes)</label>
+                    <input type="number" id="fp1Duration" min="1" max="180" required>
+                    <div class="duration-helpers">
+                        <button type="button" class="btn-duration" onclick="setDuration('fp1Duration', 30)">30m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('fp1Duration', 45)">45m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('fp1Duration', 55)">55m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('fp1Duration', 60)">60m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('fp1Duration', 90)">90m</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Free Practice 2</h2>
+                <div class="form-group">
+                    <label for="fp2Start">Start Time</label>
+                    <input type="datetime-local" id="fp2Start" required>
+                    <div class="duration-helpers">
+                        <button type="button" class="btn-duration" onclick="setAfterPhase('fp1', 'fp2Start', 5)">FP1 End +5m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('fp2Start', 5)">+5m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('fp2Start', 30)">+30m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('fp2Start', 60)">+1h</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="fp2Duration">Duration (minutes)</label>
+                    <input type="number" id="fp2Duration" min="1" max="180" required>
+                    <div class="duration-helpers">
+                        <button type="button" class="btn-duration" onclick="setDuration('fp2Duration', 30)">30m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('fp2Duration', 45)">45m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('fp2Duration', 55)">55m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('fp2Duration', 60)">60m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('fp2Duration', 90)">90m</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Qualifying</h2>
+                <div class="form-group">
+                    <label for="qualifyingStart">Start Time</label>
+                    <input type="datetime-local" id="qualifyingStart" required>
+                    <div class="duration-helpers">
+                        <button type="button" class="btn-duration" onclick="setAfterPhase('fp2', 'qualifyingStart', 5)">FP2 End +5m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('qualifyingStart', 5)">+5m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('qualifyingStart', 30)">+30m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('qualifyingStart', 60)">+1h</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="qualifyingDuration">Duration (minutes)</label>
+                    <input type="number" id="qualifyingDuration" min="1" max="180" required>
+                    <div class="duration-helpers">
+                        <button type="button" class="btn-duration" onclick="setDuration('qualifyingDuration', 30)">30m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('qualifyingDuration', 45)">45m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('qualifyingDuration', 55)">55m</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('qualifyingDuration', 60)">60m</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Race</h2>
+                <div class="form-group">
+                    <label for="raceStart">Start Time</label>
+                    <input type="datetime-local" id="raceStart" required>
+                    <div class="duration-helpers">
+                        <button type="button" class="btn-duration" onclick="setAfterPhase('qualifying', 'raceStart', 5)">Quali End +5m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('raceStart', 5)">+5m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('raceStart', 30)">+30m</button>
+                        <button type="button" class="btn-duration" onclick="addTimeToField('raceStart', 60)">+1h</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="raceLaps">Number of Laps</label>
+                    <input type="number" id="raceLaps" min="1" max="100" required>
+                    <div class="duration-helpers">
+                        <button type="button" class="btn-duration" onclick="setDuration('raceLaps', 5)">5</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('raceLaps', 10)">10</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('raceLaps', 15)">15</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('raceLaps', 20)">20</button>
+                        <button type="button" class="btn-duration" onclick="setDuration('raceLaps', 50)">50</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button type="button" class="btn-secondary" onclick="loadConfig()">Reset</button>
+                <button type="submit" class="btn-primary">Save Configuration</button>
+            </div>
+
+            <div id="message" class="message"></div>
+        </form>
+    </div>
+
+    <script>
+        // Convert epoch milliseconds to datetime-local format (YYYY-MM-DDThh:mm)
+        function epochToDatetimeLocal(epochMs) {
+            const date = new Date(epochMs);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        // Convert datetime-local format to epoch milliseconds
+        function datetimeLocalToEpoch(datetimeLocal) {
+            return new Date(datetimeLocal).getTime();
+        }
+
+        // Load current configuration
+        function loadConfig() {
+            fetch('/api/weekend/config', { credentials: 'include' })
+                .then(response => {
+                    if (!response.ok) throw new Error('Failed to load configuration');
+                    return response.json();
+                })
+                .then(config => {
+                    document.getElementById('fp1Start').value = epochToDatetimeLocal(config.fp1Start);
+                    document.getElementById('fp1Duration').value = config.fp1DurationMinutes;
+
+                    document.getElementById('fp2Start').value = epochToDatetimeLocal(config.fp2Start);
+                    document.getElementById('fp2Duration').value = config.fp2DurationMinutes;
+
+                    document.getElementById('qualifyingStart').value = epochToDatetimeLocal(config.qualifyingStart);
+                    document.getElementById('qualifyingDuration').value = config.qualifyingDurationMinutes;
+
+                    document.getElementById('raceStart').value = epochToDatetimeLocal(config.raceStart);
+                    document.getElementById('raceLaps').value = config.raceLaps;
+                    hideMessage();
+                })
+                .catch(error => {
+                    showMessage('Error loading configuration: ' + error.message, 'error');
+                });
+        }
+
+        // Save configuration
+        document.getElementById('configForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const config = {
+                fp1Start: datetimeLocalToEpoch(document.getElementById('fp1Start').value),
+                fp1DurationMinutes: parseInt(document.getElementById('fp1Duration').value),
+                fp2Start: datetimeLocalToEpoch(document.getElementById('fp2Start').value),
+                fp2DurationMinutes: parseInt(document.getElementById('fp2Duration').value),
+                qualifyingStart: datetimeLocalToEpoch(document.getElementById('qualifyingStart').value),
+                qualifyingDurationMinutes: parseInt(document.getElementById('qualifyingDuration').value),
+                raceStart: datetimeLocalToEpoch(document.getElementById('raceStart').value),
+                raceLaps: parseInt(document.getElementById('raceLaps').value)
+            };
+
+            fetch('/api/weekend/config', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'include',
+                body: JSON.stringify(config)
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    return response.json().then(data => {
+                        throw new Error(data.error || 'Failed to save configuration');
+                    });
+                }
+            })
+            .then(() => {
+                showMessage('Configuration saved successfully!', 'success');
+                // Reload to show the updated values
+                setTimeout(() => loadConfig(), 1000);
+            })
+            .catch(error => {
+                showMessage('Error: ' + error.message, 'error');
+            });
+        });
+
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = 'message ' + type;
+            message.style.display = 'block';
+        }
+
+        function hideMessage() {
+            document.getElementById('message').style.display = 'none';
+        }
+
+        // Duration helper functions
+        function setToNow(fieldId) {
+            const now = new Date();
+            document.getElementById(fieldId).value = epochToDatetimeLocal(now.getTime());
+        }
+
+        function addTimeToField(fieldId, minutes) {
+            const field = document.getElementById(fieldId);
+            const currentTime = datetimeLocalToEpoch(field.value);
+            const newTime = currentTime + (minutes * 60 * 1000);
+            field.value = epochToDatetimeLocal(newTime);
+        }
+
+        function setDuration(fieldId, value) {
+            document.getElementById(fieldId).value = value;
+        }
+
+        function setAfterPhase(phasePrefix, targetFieldId, gapMinutes) {
+            const startField = document.getElementById(phasePrefix + 'Start');
+            const durationField = document.getElementById(phasePrefix + 'Duration');
+
+            const startTime = datetimeLocalToEpoch(startField.value);
+            const duration = parseInt(durationField.value) * 60 * 1000;
+            const endTime = startTime + duration;
+            const newTime = endTime + (gapMinutes * 60 * 1000);
+
+            document.getElementById(targetFieldId).value = epochToDatetimeLocal(newTime);
+        }
+
+        function applyPreset(preset) {
+            let startTime;
+
+            switch(preset) {
+                case 'now':
+                    startTime = Date.now();
+                    break;
+                case 'in5m':
+                    startTime = Date.now() + (5 * 60 * 1000);
+                    break;
+                case 'in1h':
+                    startTime = Date.now() + (60 * 60 * 1000);
+                    break;
+                case 'custom':
+                    // Just return, let user set custom times
+                    return;
+                default:
+                    startTime = Date.now();
+            }
+
+            // Apply standard schedule from start time
+            // FP1: 55 minutes
+            document.getElementById('fp1Start').value = epochToDatetimeLocal(startTime);
+            document.getElementById('fp1Duration').value = 55;
+
+            // 5 minute gap, then FP2: 55 minutes
+            const fp2Start = startTime + 60 * 60 * 1000;
+            document.getElementById('fp2Start').value = epochToDatetimeLocal(fp2Start);
+            document.getElementById('fp2Duration').value = 55;
+
+            // 5 minute gap, then Qualifying: 55 minutes
+            const qualStart = fp2Start + 60 * 60 * 1000;
+            document.getElementById('qualifyingStart').value = epochToDatetimeLocal(qualStart);
+            document.getElementById('qualifyingDuration').value = 55;
+
+            // 5 minute gap, then Race
+            const raceStart = qualStart + 60 * 60 * 1000;
+            document.getElementById('raceStart').value = epochToDatetimeLocal(raceStart);
+
+            // 10 laps
+            document.getElementById('raceLaps').value = 10;
+
+            showMessage('Preset schedule applied! Review and adjust as needed.', 'success');
+        }
+
+        // Load configuration on page load
+        loadConfig();
+    </script>
+</body>
+</html>

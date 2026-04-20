@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lap Details</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        #info {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 30px;
+        }
+        #chartContainer {
+            max-width: 1200px;
+            margin: 0 auto 40px;
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        canvas {
+            width: 100%;
+            height: 400px;
+        }
+        #dataTable {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #2a2a2a;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #444;
+        }
+        th {
+            background: #333;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+        }
+        tr:hover {
+            background: #333;
+        }
+        .segment-col {
+            color: #4af;
+        }
+        .speed-col {
+            color: #f84;
+        }
+    </style>
+</head>
+<body>
+    <h1 id="driverName">Loading...</h1>
+    <div id="info">Fastest Lap Analysis</div>
+
+    <div id="chartContainer">
+        <canvas id="speedChart"></canvas>
+    </div>
+
+    <div id="dataTable">
+        <table>
+            <thead>
+                <tr>
+                    <th class="segment-col">Segment</th>
+                    <th class="speed-col">Speed (km/h)</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr><td colspan="2">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Get driver names from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const driver1Name = urlParams.get('driver1') || urlParams.get('driver');
+        const driver2Name = urlParams.get('driver2');
+
+        if (!driver1Name) {
+            document.getElementById('driverName').textContent = 'Error: No driver specified';
+            document.getElementById('info').textContent = '';
+        } else if (driver2Name) {
+            document.getElementById('driverName').textContent = `${driver1Name} vs ${driver2Name}`;
+            loadComparisonData(driver1Name, driver2Name);
+        } else {
+            document.getElementById('driverName').textContent = driver1Name;
+            loadLapData(driver1Name);
+        }
+
+        function loadLapData(driver) {
+            fetch(`/api/fastestLaps/${encodeURIComponent(driver)}`)
+                .then(response => response.json())
+                .then(data => {
+                    renderChart([{driver, data, color: '#4af'}]);
+                    renderTable([{driver, data}]);
+                })
+                .catch(error => {
+                    console.error('Error loading lap data:', error);
+                    document.getElementById('info').textContent = 'Error loading lap data: ' + error;
+                });
+        }
+
+        function loadComparisonData(driver1, driver2) {
+            Promise.all([
+                fetch(`/api/fastestLaps/${encodeURIComponent(driver1)}`).then(r => r.json()),
+                fetch(`/api/fastestLaps/${encodeURIComponent(driver2)}`).then(r => r.json())
+            ])
+            .then(([data1, data2]) => {
+                renderChart([
+                    {driver: driver1, data: data1, color: '#4af'},
+                    {driver: driver2, data: data2, color: '#f44'}
+                ]);
+                renderTable([
+                    {driver: driver1, data: data1},
+                    {driver: driver2, data: data2}
+                ]);
+            })
+            .catch(error => {
+                console.error('Error loading comparison data:', error);
+                document.getElementById('info').textContent = 'Error loading comparison data: ' + error;
+            });
+        }
+
+        function renderChart(datasets) {
+            const canvas = document.getElementById('speedChart');
+            const ctx = canvas.getContext('2d');
+
+            // Set canvas size
+            canvas.width = canvas.offsetWidth;
+            canvas.height = 400;
+
+            const padding = 60;
+            const chartWidth = canvas.width - 2 * padding;
+            const chartHeight = canvas.height - 2 * padding;
+
+            // Get all segments and find min/max speeds across all datasets
+            let allSpeeds = [];
+            let allSegments = new Set();
+
+            datasets.forEach(({data}) => {
+                Object.keys(data).forEach(seg => allSegments.add(Number(seg)));
+                Object.values(data).forEach(speed => allSpeeds.push(speed));
+            });
+
+            const segments = Array.from(allSegments).sort((a, b) => a - b);
+            const maxSpeed = Math.max(...allSpeeds);
+            const minSpeed = Math.min(...allSpeeds);
+            const speedRange = maxSpeed - minSpeed;
+
+            // Clear canvas
+            ctx.fillStyle = '#2a2a2a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid
+            ctx.strokeStyle = '#444';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 5; i++) {
+                const y = padding + (chartHeight / 5) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(canvas.width - padding, y);
+                ctx.stroke();
+
+                // Y-axis labels
+                const speed = maxSpeed - (speedRange / 5) * i;
+                ctx.fillStyle = '#aaa';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'right';
+                ctx.fillText(speed.toFixed(0), padding - 10, y + 4);
+            }
+
+            // Draw axes
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, canvas.height - padding);
+            ctx.lineTo(canvas.width - padding, canvas.height - padding);
+            ctx.stroke();
+
+            // Draw each dataset
+            datasets.forEach(({driver, data, color}) => {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+
+                let firstPoint = true;
+                segments.forEach((segment, index) => {
+                    if (data[segment] !== undefined) {
+                        const x = padding + (chartWidth / (segments.length - 1)) * index;
+                        const y = padding + chartHeight - ((data[segment] - minSpeed) / speedRange) * chartHeight;
+
+                        if (firstPoint) {
+                            ctx.moveTo(x, y);
+                            firstPoint = false;
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                });
+
+                ctx.stroke();
+
+                // Draw points
+                ctx.fillStyle = color;
+                segments.forEach((segment, index) => {
+                    if (data[segment] !== undefined) {
+                        const x = padding + (chartWidth / (segments.length - 1)) * index;
+                        const y = padding + chartHeight - ((data[segment] - minSpeed) / speedRange) * chartHeight;
+
+                        ctx.beginPath();
+                        ctx.arc(x, y, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+            });
+
+            // Draw legend
+            datasets.forEach(({driver, color}, index) => {
+                const legendX = canvas.width - padding - 150;
+                const legendY = padding + 20 + index * 25;
+
+                ctx.fillStyle = color;
+                ctx.fillRect(legendX, legendY - 10, 20, 15);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(driver, legendX + 30, legendY + 2);
+            });
+
+            // Axis labels
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Speed per Segment', canvas.width / 2, 30);
+
+            ctx.save();
+            ctx.translate(20, canvas.height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Speed (km/h)', 0, 0);
+            ctx.restore();
+
+            ctx.fillText('Segment', canvas.width / 2, canvas.height - 20);
+        }
+
+        function renderTable(datasets) {
+            const tableBody = document.getElementById('tableBody');
+
+            // Get all unique segments
+            let allSegments = new Set();
+            datasets.forEach(({data}) => {
+                Object.keys(data).forEach(seg => allSegments.add(Number(seg)));
+            });
+            const segments = Array.from(allSegments).sort((a, b) => a - b);
+
+            // Update table header for multiple drivers
+            const tableHead = document.querySelector('#dataTable thead tr');
+            if (datasets.length === 1) {
+                tableHead.innerHTML = `
+                    <th class="segment-col">Segment</th>
+                    <th class="speed-col">Speed (km/h)</th>
+                `;
+            } else {
+                tableHead.innerHTML = `
+                    <th class="segment-col">Segment</th>
+                    ${datasets.map(({driver}, index) =>
+                        `<th style="color: ${index === 0 ? '#4af' : '#f44'}">${driver} (km/h)</th>`
+                    ).join('')}
+                `;
+            }
+
+            // Render table rows
+            tableBody.innerHTML = segments.map(segment => {
+                const cells = datasets.map(({data}, index) => {
+                    const speed = data[segment] !== undefined ? data[segment].toFixed(2) : '-';
+                    const color = index === 0 ? '#4af' : '#f44';
+                    return `<td style="color: ${color}">${speed}</td>`;
+                }).join('');
+
+                return `<tr>
+                    <td class="segment-col">${segment}</td>
+                    ${cells}
+                </tr>`;
+            }).join('');
+
+            document.getElementById('info').textContent = `${segments.length} segments recorded`;
+        }
+    </script>
+</body>
+</html>

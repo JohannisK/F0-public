@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Race Podium</title>
+    <style>
+        :root {
+            --gold: #f5c542;
+            --silver: #c7c7c7;
+            --bronze: #cd7f32;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 30px 20px;
+            background: radial-gradient(ellipse at top, #23233a 0%, #0f0f1a 70%);
+            color: #fff;
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+        }
+        h1 {
+            text-align: center;
+            margin: 0 0 10px;
+            font-size: 34px;
+            letter-spacing: 2px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 40px;
+            font-size: 14px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #4af;
+            text-decoration: none;
+        }
+        .back-link:hover { text-decoration: underline; }
+
+        .podium {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 20px;
+            margin-bottom: 50px;
+            min-height: 340px;
+        }
+        .podium-block {
+            width: 220px;
+            padding: 20px 16px;
+            border-radius: 10px 10px 0 0;
+            background: #2a2a3a;
+            border: 1px solid #333;
+            text-align: center;
+            position: relative;
+            transition: transform 0.2s;
+        }
+        .podium-block:hover { transform: translateY(-4px); }
+        .podium-block.p1 { height: 320px; border-top: 6px solid var(--gold); box-shadow: 0 0 30px rgba(245,197,66,0.25); }
+        .podium-block.p2 { height: 260px; border-top: 6px solid var(--silver); box-shadow: 0 0 20px rgba(199,199,199,0.15); }
+        .podium-block.p3 { height: 220px; border-top: 6px solid var(--bronze); box-shadow: 0 0 20px rgba(205,127,50,0.15); }
+        .rank {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .p1 .rank { color: var(--gold); }
+        .p2 .rank { color: var(--silver); }
+        .p3 .rank { color: var(--bronze); }
+        .driver-name {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            word-break: break-word;
+        }
+        .driver-number {
+            display: inline-block;
+            padding: 2px 10px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            font-family: ui-monospace, monospace;
+            margin-bottom: 12px;
+        }
+        .podium-stat {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #bbb;
+        }
+        .podium-stat strong {
+            color: #fff;
+            font-family: ui-monospace, monospace;
+        }
+
+        .mentions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .mention-card {
+            padding: 20px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #2e2338 0%, #1c1c2b 100%);
+            border: 1px solid #443355;
+        }
+        .mention-label {
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-size: 11px;
+            color: #f84;
+            margin-bottom: 8px;
+        }
+        .mention-driver {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .mention-value {
+            color: #ddd;
+            font-family: ui-monospace, monospace;
+        }
+
+        .results {
+            background: #1d1d28;
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid #333;
+        }
+        .results h2 {
+            margin: 0 0 16px;
+            font-size: 18px;
+            color: #4af;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #2c2c3a;
+        }
+        th {
+            color: #aaa;
+            font-weight: normal;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #14141c;
+        }
+        tr:hover td { background: #26263a; }
+        .mono {
+            font-family: ui-monospace, monospace;
+            color: #ddd;
+        }
+        th.group {
+            text-align: center;
+            border-bottom: 2px solid #2c2c3a;
+        }
+        th.phase-fp1, td.phase-fp1 { background: rgba(76, 175, 122, 0.08); }
+        td.phase-fp1 { border-left: 1px solid rgba(76, 175, 122, 0.25); }
+        th.phase-fp2, td.phase-fp2 { background: rgba(74, 163, 232, 0.08); }
+        td.phase-fp2 { border-left: 1px solid rgba(74, 163, 232, 0.25); }
+        th.phase-quali, td.phase-quali { background: rgba(232, 168, 74, 0.08); }
+        td.phase-quali { border-left: 1px solid rgba(232, 168, 74, 0.25); }
+        th.phase-race, td.phase-race { background: rgba(232, 86, 74, 0.08); }
+        td.phase-race { border-left: 1px solid rgba(232, 86, 74, 0.25); }
+        th.group.phase-fp1 { color: #7ed4a1; border-top: 3px solid #4caf7a; }
+        th.group.phase-fp2 { color: #8cc4f0; border-top: 3px solid #4aa3e8; }
+        th.group.phase-quali { color: #f0c983; border-top: 3px solid #e8a84a; }
+        th.group.phase-race { color: #f08c83; border-top: 3px solid #e8564a; }
+        th.sub { font-size: 10px; }
+        .row-p1 td:first-child .pos { background: #5c4a1a; border-color: var(--gold); color: var(--gold); }
+        .row-p2 td:first-child .pos { background: #2a2a2a; border-color: var(--silver); color: var(--silver); }
+        .row-p3 td:first-child .pos { background: #3a2a1a; border-color: var(--bronze); color: var(--bronze); }
+        .pos {
+            display: inline-block;
+            min-width: 28px;
+            padding: 2px 8px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .num {
+            display: inline-block;
+            min-width: 28px;
+            padding: 2px 8px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 4px;
+            text-align: center;
+            font-family: ui-monospace, monospace;
+        }
+
+        .banner {
+            margin-bottom: 20px;
+            padding: 10px 14px;
+            background: #5a4a22;
+            border: 1px solid #a87;
+            border-radius: 6px;
+            color: #ffd;
+            text-align: center;
+        }
+        .empty-state {
+            padding: 60px 20px;
+            text-align: center;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/track-viewer.html" class="back-link">&larr; Back to Track Viewer</a>
+        <h1>🏁 RACE PODIUM</h1>
+        <div class="subtitle" id="subtitle">Loading results…</div>
+
+        <div id="preliminaryBanner" class="banner" style="display:none;">
+            Results are preliminary — race has not been finalized yet.
+        </div>
+
+        <div id="content" style="display:none;">
+            <div class="podium" id="podium"></div>
+
+            <div class="mentions" id="mentions"></div>
+
+            <div class="results">
+                <h2>Classification</h2>
+                <div id="tableWrap"></div>
+            </div>
+        </div>
+
+        <div id="emptyState" class="empty-state" style="display:none;">
+            No results available yet — the race hasn't finished.
+        </div>
+    </div>
+
+    <script>
+        function formatLapTime(ms) {
+            if (ms == null) return '—';
+            const minutes = Math.floor(ms / 60000);
+            const seconds = Math.floor((ms % 60000) / 1000);
+            const millis = ms % 1000;
+            return `${minutes}:${String(seconds).padStart(2, '0')}.${String(millis).padStart(3, '0')}`;
+        }
+
+        function formatSpeed(s) {
+            if (!s) return '—';
+            return s.toFixed(1) + ' u/s';
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function totalWeekendLaps(entry) {
+            return Object.values(entry.lapsByPhase || {}).reduce((sum, n) => sum + (n || 0), 0);
+        }
+
+        function renderPodium(top3) {
+            const order = [1, 0, 2];
+            const classes = ['p1', 'p2', 'p3'];
+            return order.map(i => {
+                const entry = top3[i];
+                if (!entry) return '';
+                return `
+                    <div class="podium-block ${classes[entry.position - 1] || 'p3'}">
+                        <div class="rank">${entry.position}</div>
+                        <div class="driver-name">${escapeHtml(entry.driverName)}</div>
+                        <div class="driver-number">#${escapeHtml(entry.driverNumber)}</div>
+                        <div class="podium-stat">Best Race Lap: <strong>${formatLapTime(entry.bestRaceLapMs)}</strong></div>
+                        <div class="podium-stat">Weekend Laps: <strong>${totalWeekendLaps(entry)}</strong></div>
+                        <div class="podium-stat">Top Speed: <strong>${formatSpeed(entry.topSpeed)}</strong></div>
+                        <div class="podium-stat">Crashes: <strong>${escapeHtml(entry.crashes)}</strong></div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMentions(m) {
+            const cards = [];
+            if (m.topSpeed) {
+                cards.push(`
+                    <div class="mention-card">
+                        <div class="mention-label">⚡ Fastest Driver (Top Speed)</div>
+                        <div class="mention-driver">${escapeHtml(m.topSpeed.driverName)} <span class="num">#${escapeHtml(m.topSpeed.driverNumber)}</span></div>
+                        <div class="mention-value">${formatSpeed(m.topSpeed.topSpeed)}</div>
+                    </div>
+                `);
+            }
+            if (m.bestLap) {
+                cards.push(`
+                    <div class="mention-card">
+                        <div class="mention-label">🏎️ Best Lap of the Weekend</div>
+                        <div class="mention-driver">${escapeHtml(m.bestLap.driverName)} <span class="num">#${escapeHtml(m.bestLap.driverNumber)}</span></div>
+                        <div class="mention-value">${formatLapTime(m.bestLap.lapTimeMs)} &mdash; ${escapeHtml(m.bestLap.phase)}</div>
+                    </div>
+                `);
+            }
+            if (m.mostCrashes) {
+                cards.push(`
+                    <div class="mention-card">
+                        <div class="mention-label">💥 Most Crashes</div>
+                        <div class="mention-driver">${escapeHtml(m.mostCrashes.driverName)} <span class="num">#${escapeHtml(m.mostCrashes.driverNumber)}</span></div>
+                        <div class="mention-value">${escapeHtml(m.mostCrashes.crashes)} crash${m.mostCrashes.crashes === 1 ? '' : 'es'}</div>
+                    </div>
+                `);
+            }
+            if (m.cleanestDriver) {
+                cards.push(`
+                    <div class="mention-card">
+                        <div class="mention-label">🧼 Cleanest Driver (No Crashes)</div>
+                        <div class="mention-driver">${escapeHtml(m.cleanestDriver.driverName)} <span class="num">#${escapeHtml(m.cleanestDriver.driverNumber)}</span></div>
+                        <div class="mention-value">Finished P${escapeHtml(m.cleanestDriver.position)}</div>
+                    </div>
+                `);
+            }
+            return cards.join('');
+        }
+
+        function renderTable(allRows) {
+            if (!allRows.length) {
+                return '<div class="empty-state">No classified drivers.</div>';
+            }
+            const phases = [
+                { key: 'FP1', label: 'FP1', cls: 'phase-fp1' },
+                { key: 'FP2', label: 'FP2', cls: 'phase-fp2' },
+                { key: 'Qualifying', label: 'Qualifying', cls: 'phase-quali' },
+                { key: 'Race', label: 'Race', cls: 'phase-race' },
+            ];
+            const groupHeaders = phases.map(p =>
+                `<th colspan="2" class="group ${p.cls}">${p.label}</th>`
+            ).join('');
+            const subHeaders = phases.map(p =>
+                `<th class="sub ${p.cls}">Laps</th><th class="sub ${p.cls}">Best</th>`
+            ).join('');
+            const rows = allRows.map(e => {
+                const rowClass = e.position <= 3 ? `row-p${e.position}` : '';
+                const phaseCells = phases.map(p => {
+                    const laps = (e.lapsByPhase || {})[p.key];
+                    const best = e.bestLapByPhase[p.key];
+                    return `
+                        <td class="mono ${p.cls}">${laps != null ? laps : '—'}</td>
+                        <td class="mono ${p.cls}">${best ? formatLapTime(best) : '—'}</td>
+                    `;
+                }).join('');
+                return `
+                    <tr class="${rowClass}">
+                        <td><span class="pos">${e.position}</span></td>
+                        <td><span class="num">#${escapeHtml(e.driverNumber)}</span></td>
+                        <td>${escapeHtml(e.driverName)}</td>
+                        ${phaseCells}
+                        <td class="mono">${formatSpeed(e.topSpeed)}</td>
+                        <td class="mono">${escapeHtml(e.crashes)}</td>
+                    </tr>
+                `;
+            }).join('');
+            return `
+                <table>
+                    <thead>
+                        <tr>
+                            <th rowspan="2">Pos</th>
+                            <th rowspan="2">#</th>
+                            <th rowspan="2">Driver</th>
+                            ${groupHeaders}
+                            <th rowspan="2">Top Speed</th>
+                            <th rowspan="2">Crashes</th>
+                        </tr>
+                        <tr>
+                            ${subHeaders}
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            `;
+        }
+
+        function render(data) {
+            const content = document.getElementById('content');
+            const empty = document.getElementById('emptyState');
+            const banner = document.getElementById('preliminaryBanner');
+            const subtitle = document.getElementById('subtitle');
+
+            if (!data.standings || data.standings.length === 0) {
+                content.style.display = 'none';
+                empty.style.display = 'block';
+                subtitle.textContent = '';
+                return;
+            }
+
+            empty.style.display = 'none';
+            content.style.display = 'block';
+            banner.style.display = data.finalized ? 'none' : 'block';
+            subtitle.textContent = data.finalized ? 'Weekend complete' : 'Live results';
+
+            const sorted = [...data.standings].sort((a, b) => a.position - b.position);
+            const top3 = sorted.slice(0, 3);
+
+            document.getElementById('podium').innerHTML = renderPodium(top3);
+            document.getElementById('mentions').innerHTML = renderMentions(data.honoraryMentions || {});
+            document.getElementById('tableWrap').innerHTML = renderTable(sorted);
+        }
+
+        function load() {
+            fetch('/api/podium')
+                .then(r => {
+                    if (!r.ok) throw new Error('Failed to load podium data (' + r.status + ')');
+                    return r.json();
+                })
+                .then(render)
+                .catch(err => {
+                    document.getElementById('subtitle').textContent = err.message;
+                });
+        }
+
+        load();
+    </script>
+</body>
+</html>

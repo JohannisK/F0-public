@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zandvoort Circuit Viewer</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #1a1a1a;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+        }
+        #sidebar {
+            width: 250px;
+            background: #2a2a2a;
+            padding: 20px;
+            border-right: 1px solid #444;
+            overflow-y: auto;
+        }
+        #sidebar h2 {
+            margin-top: 0;
+            font-size: 18px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 10px;
+        }
+        #fastestLaps {
+            list-style: none;
+            padding: 0;
+        }
+        #fastestLaps li {
+            padding: 8px 0;
+            border-bottom: 1px solid #333;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        #fastestLaps li:hover {
+            background: #333;
+        }
+        #fastestLaps .rank {
+            color: #fa4;
+            font-weight: bold;
+        }
+        #fastestLaps .driver {
+            color: #4af;
+            font-weight: bold;
+        }
+        #fastestLaps .driver-number {
+            color: #fff;
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            font-weight: bold;
+            margin-right: 6px;
+        }
+        #fastestLaps .time {
+            color: #aaa;
+            float: right;
+        }
+        #fastestLaps .laps {
+            color: #8d8;
+            font-size: 12px;
+        }
+        #fastestLaps .finished {
+            color: #4f4;
+            font-weight: bold;
+        }
+        #fastestLaps .podium-1 { border-left: 3px solid gold; padding-left: 8px; }
+        #fastestLaps .podium-2 { border-left: 3px solid silver; padding-left: 8px; }
+        #fastestLaps .podium-3 { border-left: 3px solid #cd7f32; padding-left: 8px; }
+        .config-link {
+            display: block;
+            margin-top: 20px;
+            padding: 10px;
+            background: #333;
+            color: #4af;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .config-link:hover {
+            background: #444;
+        }
+        #main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            margin: 0 0 20px 0;
+        }
+        #controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        #controls label {
+            margin: 0 10px;
+        }
+        #controls input[type="checkbox"] {
+            margin-right: 5px;
+        }
+        #canvas-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex: 1;
+        }
+        canvas {
+            border: 1px solid #444;
+            background: #2a2a2a;
+        }
+        #info {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #aaa;
+        }
+        #status {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #4af;
+            background: #2a2a2a;
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: 1px solid #444;
+        }
+    </style>
+</head>
+<body>
+    <div id="sidebar">
+        <h2 id="sidebarTitle">Fastest Laps</h2>
+        <ul id="fastestLaps">
+            <li>Loading...</li>
+        </ul>
+        <a href="/weekend-config.html" class="config-link">⚙️ Weekend Configuration</a>
+        <a href="/drivers-admin.html" class="config-link">👥 Drivers Admin</a>
+        <a href="/podium.html" class="config-link">🏆 Podium</a>
+    </div>
+    <div id="main">
+        <h1 id="pageTitle">Circuit Zandvoort - Track Viewer</h1>
+        <div id="status"></div>
+        <div id="controls">
+            <label><input type="checkbox" id="lane-2" checked> Lane -2 (inside 2m)</label>
+            <label><input type="checkbox" id="lane-1" checked> Lane -1 (inside 1m)</label>
+            <label><input type="checkbox" id="lane0" checked> Lane 0 (center)</label>
+            <label><input type="checkbox" id="lane1" checked> Lane +1 (outside 1m)</label>
+            <label><input type="checkbox" id="lane2" checked> Lane +2 (outside 2m)</label>
+        </div>
+        <div id="canvas-container">
+            <canvas id="trackCanvas" width="1200" height="1000"></canvas>
+        </div>
+        <div id="info">
+            Loading track data...
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('trackCanvas');
+        const ctx = canvas.getContext('2d');
+        const info = document.getElementById('info');
+
+        const laneColors = {
+            '-2': '#ff4444',
+            '-1': '#ff8844',
+            '0': '#ffffff',
+            '1': '#44ff88',
+            '2': '#4444ff'
+        };
+
+        let trackData = [];
+        let bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+        let cars = [];
+        let scale = 1;
+        let offsetX = 0;
+        let offsetY = 0;
+        let currentStatus = null;
+
+        // Load CSV data (browser will show auth popup automatically)
+        fetch('/track/zandvoort.csv', { credentials: 'include' })
+            .then(response => response.text())
+            .then(csvText => {
+                parseCSV(csvText);
+                drawScene();
+                updateInfo();
+                startStatusPolling();
+                startCarPolling();
+                startFastestLapsPolling();
+            })
+            .catch(error => {
+                info.textContent = 'Error loading track data: ' + error;
+            });
+
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            const headers = lines[0].split(',');
+
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',');
+                const segment = {
+                    segmentId: parseInt(values[0]),
+                    lane: parseInt(values[1]),
+                    startX: parseFloat(values[2]),
+                    startY: parseFloat(values[3]),
+                    endX: parseFloat(values[4]),
+                    endY: parseFloat(values[5]),
+                    radius: parseFloat(values[6]),
+                    distance: parseFloat(values[7])
+                };
+
+                trackData.push(segment);
+
+                // Update bounds
+                bounds.minX = Math.min(bounds.minX, segment.startX, segment.endX);
+                bounds.maxX = Math.max(bounds.maxX, segment.startX, segment.endX);
+                bounds.minY = Math.min(bounds.minY, segment.startY, segment.endY);
+                bounds.maxY = Math.max(bounds.maxY, segment.startY, segment.endY);
+            }
+
+            // Calculate scale and offset once
+            const padding = 50;
+            const trackWidth = bounds.maxX - bounds.minX;
+            const trackHeight = bounds.maxY - bounds.minY;
+            scale = Math.min(
+                (canvas.width - 2 * padding) / trackWidth,
+                (canvas.height - 2 * padding) / trackHeight
+            );
+            offsetX = padding - bounds.minX * scale;
+            offsetY = padding - bounds.minY * scale;
+        }
+
+        function drawScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawTrack();
+            drawCars();
+        }
+
+        function radiusToColor(radius) {
+            const absRadius = Math.abs(radius);
+            // 999999 = straight (lightgreen), smallest radius = sharpest corner (red)
+            const sharpest = 12;
+            const t = Math.min(1, Math.max(0, (absRadius - sharpest) / (75 - sharpest)));
+            // t=0 -> red, t=1 -> lightgreen
+            const r = Math.round(255 * (1 - t) + 144 * t);
+            const g = Math.round(0 * (1 - t) + 238 * t);
+            const b = Math.round(0 * (1 - t) + 144 * t);
+            return `rgb(${r},${g},${b})`;
+        }
+
+        function drawTrack() {
+            // Draw each lane
+            for (let lane of [-2, -1, 0, 1, 2]) {
+                const checkbox = document.getElementById('lane' + lane);
+                if (!checkbox.checked) continue;
+
+                const lineWidth = lane === 0 ? 2 : 1;
+                const laneSegments = trackData.filter(s => s.lane === lane);
+
+                laneSegments.forEach((segment, index) => {
+                    const x1 = segment.startX * scale + offsetX;
+                    const y1 = segment.startY * scale + offsetY;
+                    const x2 = segment.endX * scale + offsetX;
+                    const y2 = segment.endY * scale + offsetY;
+
+                    ctx.strokeStyle = radiusToColor(segment.radius);
+                    ctx.lineWidth = lineWidth;
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                });
+
+                // Draw segment labels on lane 0 every 10 segments
+                if (lane === 0) {
+                    ctx.fillStyle = '#ffff00';
+                    ctx.font = '12px Arial';
+                    ctx.textAlign = 'center';
+                    laneSegments.forEach((segment) => {
+                        if (segment.segmentId % 10 === 0) {
+                            const x = segment.startX * scale + offsetX;
+                            const y = segment.startY * scale + offsetY;
+                            ctx.fillText(segment.segmentId.toString(), x, y);
+                        }
+                    });
+                }
+            }
+        }
+
+        function drawCars() {
+            cars.forEach(car => {
+                // Find segment based on position and lane
+                const segment = trackData.find(s =>
+                    s.lane === car.lane &&
+                    s.distance <= car.position &&
+                    car.position < s.distance + 10
+                );
+
+                if (!segment) return; // Skip if segment not found
+
+                // Calculate x/y from segment
+                const progressInSegment = (car.position - segment.distance) / 10.0;
+                const carX = segment.startX + (segment.endX - segment.startX) * progressInSegment;
+                const carY = segment.startY + (segment.endY - segment.startY) * progressInSegment;
+
+                const x = carX * scale + offsetX;
+                const y = carY * scale + offsetY;
+
+                // Draw car as a circle with livery colors
+                const carSize = 8;
+
+                // Draw car body (outer color)
+                ctx.fillStyle = car.livery1;
+                ctx.beginPath();
+                ctx.arc(x, y, carSize, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw inner circle (second livery color)
+                ctx.fillStyle = car.livery2;
+                ctx.beginPath();
+                ctx.arc(x, y, carSize * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw driver number + name
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 11px Impact, "Arial Black", sans-serif';
+                ctx.fillText('#' + car.driverNumber, x, y - carSize - 16);
+                ctx.font = '10px Arial';
+                ctx.fillText(car.driverName, x, y - carSize - 5);
+
+                // Draw speed
+                ctx.fillStyle = '#aaaaaa';
+                ctx.font = '8px Arial';
+                ctx.fillText(Math.round(car.speed) + ' km/h', x, y + carSize + 10);
+            });
+        }
+
+        function startCarPolling() {
+            setInterval(() => {
+                fetch('/api/cars', { credentials: 'include' })
+                    .then(response => response.json())
+                    .then(data => {
+                        cars = data || [];
+                        drawScene();
+                        updateInfo();
+                    })
+                    .catch(error => {
+                        console.error('Error fetching car data:', error);
+                    });
+            }, 500);
+        }
+
+        function startStatusPolling() {
+            pollStatus();
+            setInterval(pollStatus, 1000);
+        }
+
+        let podiumRedirectScheduled = false;
+
+        function pollStatus() {
+            fetch('/api/status', { credentials: 'include' })
+                .then(response => response.json())
+                .then(status => {
+                    currentStatus = status;
+                    updateTitle();
+                    updateStatusDisplay();
+                    maybeRedirectToPodium();
+                })
+                .catch(error => {
+                    console.error('Error fetching status:', error);
+                });
+        }
+
+        function maybeRedirectToPodium() {
+            if (podiumRedirectScheduled) return;
+            if (!currentStatus || currentStatus.phase !== 'Podium') return;
+            podiumRedirectScheduled = true;
+            const statusEl = document.getElementById('status');
+            let remaining = 5;
+            const tick = () => {
+                if (statusEl) statusEl.textContent = `Race finished — podium in ${remaining}s`;
+                if (remaining <= 0) {
+                    window.location.href = '/podium.html';
+                    return;
+                }
+                remaining--;
+                setTimeout(tick, 1000);
+            };
+            tick();
+        }
+
+        function updateTitle() {
+            const phase = currentStatus ? currentStatus.phase : 'Track Viewer';
+            document.getElementById('pageTitle').textContent = 'Circuit Zandvoort - ' + phase;
+        }
+
+        function updateStatusDisplay() {
+            const statusEl = document.getElementById('status');
+            if (!currentStatus) {
+                statusEl.textContent = '';
+                return;
+            }
+
+            const { phase, secondsTillStart, secondsTillEnd } = currentStatus;
+
+            if (secondsTillStart !== null && secondsTillStart > 0) {
+                statusEl.textContent = `${phase} starts in ${formatTime(secondsTillStart)}`;
+            } else if (secondsTillEnd !== null) {
+                statusEl.textContent = `${phase} — ${formatTime(secondsTillEnd)} remaining`;
+            } else if (phase === 'Race') {
+                statusEl.textContent = 'Race in progress';
+            } else if (phase === 'Podium') {
+                statusEl.textContent = 'Race finished';
+            } else {
+                statusEl.textContent = phase;
+            }
+        }
+
+        function formatTime(totalSeconds) {
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+        }
+
+        function isRacePhase() {
+            return currentStatus && (currentStatus.phase === 'Race' || currentStatus.phase === 'Podium');
+        }
+
+        function updateSidebar() {
+            if (isRacePhase()) {
+                updateRaceStandings();
+            } else {
+                updateFastestLaps();
+            }
+        }
+
+        function updateFastestLaps() {
+            document.getElementById('sidebarTitle').textContent = 'Fastest Laps';
+            fetch('/api/standings', { credentials: 'include' })
+                .then(response => response.json())
+                .then(standings => {
+                    const lapsList = document.getElementById('fastestLaps');
+                    if (standings.length === 0) {
+                        lapsList.innerHTML = '<li>No laps recorded yet</li>';
+                        return;
+                    }
+
+                    lapsList.innerHTML = standings.map(entry => {
+                        const rank = entry.position != null ? entry.position : '-';
+                        const time = entry.bestLapTimeMs != null ? (entry.bestLapTimeMs / 1000).toFixed(3) + 's' : '-';
+                        return `<li style="cursor: pointer;" onclick="window.open('/lap-details.html?driver=${encodeURIComponent(entry.driverName)}', '_blank')">
+                            <span class="rank">${rank}</span>
+                            <span class="driver-number">${entry.driverNumber}</span>
+                            <span class="driver">${entry.driverName}</span>
+                            <span class="time">${time}</span>
+                        </li>`;
+                    }).join('');
+                })
+                .catch(error => {
+                    console.error('Error fetching fastest laps:', error);
+                });
+        }
+
+        function updateRaceStandings() {
+            document.getElementById('sidebarTitle').textContent = 'Race Standings';
+            fetch('/api/standings', { credentials: 'include' })
+                .then(response => response.json())
+                .then(standings => {
+                    const lapsList = document.getElementById('fastestLaps');
+                    if (standings.length === 0) {
+                        lapsList.innerHTML = '<li>Race not started yet</li>';
+                        return;
+                    }
+
+                    lapsList.innerHTML = standings.map(entry => {
+                        const podiumClass = entry.position <= 3 ? ` podium-${entry.position}` : '';
+                        const bestLap = entry.bestLapTimeMs != null ? (entry.bestLapTimeMs / 1000).toFixed(3) + 's' : '-';
+                        return `<li class="${podiumClass}">
+                            <span class="rank">P${entry.position}</span>
+                            <span class="driver-number">${entry.driverNumber}</span>
+                            <span class="driver">${entry.driverName}</span>
+                            <br><span class="laps">Best: ${bestLap}</span>
+                        </li>`;
+                    }).join('');
+                })
+                .catch(error => {
+                    console.error('Error fetching race standings:', error);
+                });
+        }
+
+        function startFastestLapsPolling() {
+            updateSidebar();
+            setInterval(updateSidebar, 1000);
+        }
+
+        function updateInfo() {
+            const segments = trackData.filter(s => s.lane === 0).length;
+            const totalLength = Math.max(...trackData.filter(s => s.lane === 0).map(s => s.distance));
+            info.textContent = 'Track loaded: ' + segments + ' segments, ~' + totalLength.toFixed(0) + 'm total length | Cars: ' + cars.length;
+        }
+
+        // Add event listeners to checkboxes
+        ['lane-2', 'lane-1', 'lane0', 'lane1', 'lane2'].forEach(id => {
+            document.getElementById(id).addEventListener('change', drawScene);
+        });
+    </script>
+</body>
+</html>

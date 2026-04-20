@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drivers Admin</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #2a2a2a;
+            padding: 30px;
+            border-radius: 8px;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #4af;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .toolbar button {
+            padding: 8px 16px;
+            background: #333;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .toolbar button:hover {
+            background: #444;
+            border-color: #4af;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid #3a3a3a;
+            vertical-align: top;
+        }
+        th {
+            color: #aaa;
+            font-weight: normal;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #1f1f1f;
+        }
+        tr:hover td {
+            background: #323232;
+        }
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 13px;
+            color: #ddd;
+        }
+        .ip-list {
+            color: #bbb;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .number {
+            display: inline-block;
+            min-width: 28px;
+            padding: 2px 8px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .warning {
+            color: #f84;
+            font-size: 18px;
+            cursor: help;
+        }
+        .warning.empty {
+            color: transparent;
+        }
+        tr.duplicate td {
+            background: #4a3a1a;
+        }
+        tr.duplicate:hover td {
+            background: #5a4a22;
+        }
+        .dup-badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 6px;
+            background: #f84;
+            color: #1a1a1a;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: help;
+        }
+        .btn-delete {
+            padding: 6px 12px;
+            background: #a33;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-delete:hover {
+            background: #c44;
+        }
+        .btn-delete:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 4px;
+            text-align: center;
+            display: none;
+        }
+        .message.success {
+            background: #2d5;
+            color: #000;
+        }
+        .message.error {
+            background: #f44;
+            color: #fff;
+        }
+        .empty-state {
+            padding: 40px;
+            text-align: center;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/track-viewer.html" class="back-link">&larr; Back to Track Viewer</a>
+        <h1>Drivers Admin</h1>
+
+        <div class="toolbar">
+            <div id="count" class="mono">&nbsp;</div>
+            <button type="button" onclick="loadDrivers()">Refresh</button>
+        </div>
+
+        <table id="driversTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Host</th>
+                    <th>Source Address</th>
+                    <th>Resolved IPs</th>
+                    <th></th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="driversBody"></tbody>
+        </table>
+
+        <div id="emptyState" class="empty-state" style="display:none;">No drivers registered.</div>
+
+        <div id="message" class="message"></div>
+    </div>
+
+    <script>
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = 'message ' + type;
+            message.style.display = 'block';
+        }
+
+        function hideMessage() {
+            document.getElementById('message').style.display = 'none';
+        }
+
+        function normalizeIp(ip) {
+            if (!ip) return '';
+            let s = ip.trim();
+            if (s.startsWith('[') && s.includes(']')) s = s.slice(1, s.indexOf(']'));
+            if (s.startsWith('::ffff:')) s = s.slice(7);
+            return s;
+        }
+
+        function sourceMatchesResolved(sourceAddress, resolvedIps) {
+            if (!resolvedIps || resolvedIps.length === 0) return false;
+            const src = normalizeIp(sourceAddress);
+            if (!src) return false;
+            return resolvedIps.some(ip => normalizeIp(ip) === src);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function computeDuplicateSets(drivers) {
+            const sourceCounts = new Map();
+            const ipCounts = new Map();
+            drivers.forEach(d => {
+                const src = normalizeIp(d.sourceAddress);
+                if (src) sourceCounts.set(src, (sourceCounts.get(src) || 0) + 1);
+                (d.resolvedIps || []).forEach(ip => {
+                    const n = normalizeIp(ip);
+                    if (n) ipCounts.set(n, (ipCounts.get(n) || 0) + 1);
+                });
+            });
+            const dupSources = new Set([...sourceCounts].filter(([, c]) => c > 1).map(([k]) => k));
+            const dupIps = new Set([...ipCounts].filter(([, c]) => c > 1).map(([k]) => k));
+            return { dupSources, dupIps };
+        }
+
+        function renderRow(driver, dupSources, dupIps) {
+            const ips = driver.resolvedIps || [];
+            const matches = sourceMatchesResolved(driver.sourceAddress, ips);
+            const warningCell = matches
+                ? '<span class="warning empty">⚠</span>'
+                : `<span class="warning" title="Source address not in resolved IP list">⚠️</span>`;
+
+            const ipsText = ips.length ? ips.join('\n') : '—';
+
+            const src = normalizeIp(driver.sourceAddress);
+            const sourceIsDup = src && dupSources.has(src);
+            const dupIpHits = ips.map(normalizeIp).filter(n => n && dupIps.has(n));
+            const hasDupIp = dupIpHits.length > 0;
+            const rowClass = (sourceIsDup || hasDupIp) ? ' class="duplicate"' : '';
+
+            const sourceBadge = sourceIsDup
+                ? ` <span class="dup-badge" title="Source address shared with another driver">DUP</span>`
+                : '';
+            const ipBadge = hasDupIp
+                ? ` <span class="dup-badge" title="Resolved IP shared with another driver: ${escapeHtml(dupIpHits.join(', '))}">DUP</span>`
+                : '';
+
+            return `
+                <tr${rowClass} data-name="${escapeHtml(driver.name)}">
+                    <td><span class="number">${escapeHtml(driver.driverNumber)}</span></td>
+                    <td>${escapeHtml(driver.name)}</td>
+                    <td class="mono">${escapeHtml(driver.host)}</td>
+                    <td class="mono">${escapeHtml(driver.sourceAddress || '—')}${sourceBadge}</td>
+                    <td class="mono ip-list">${escapeHtml(ipsText)}${ipBadge}</td>
+                    <td>${warningCell}</td>
+                    <td><button class="btn-delete" onclick="deleteDriver('${escapeHtml(driver.name)}')">Delete</button></td>
+                </tr>
+            `;
+        }
+
+        function loadDrivers() {
+            hideMessage();
+            fetch('/api/drivers', { credentials: 'include' })
+                .then(response => {
+                    if (response.status === 401) throw new Error('Unauthorized — admin login required');
+                    if (!response.ok) throw new Error('Failed to load drivers (' + response.status + ')');
+                    return response.json();
+                })
+                .then(drivers => {
+                    const body = document.getElementById('driversBody');
+                    const empty = document.getElementById('emptyState');
+                    const table = document.getElementById('driversTable');
+                    const count = document.getElementById('count');
+                    if (!drivers.length) {
+                        body.innerHTML = '';
+                        table.style.display = 'none';
+                        empty.style.display = 'block';
+                        count.textContent = '0 drivers';
+                        return;
+                    }
+                    drivers.sort((a, b) => a.driverNumber - b.driverNumber);
+                    const { dupSources, dupIps } = computeDuplicateSets(drivers);
+                    body.innerHTML = drivers.map(d => renderRow(d, dupSources, dupIps)).join('');
+                    table.style.display = '';
+                    empty.style.display = 'none';
+                    count.textContent = drivers.length + (drivers.length === 1 ? ' driver' : ' drivers');
+                })
+                .catch(error => {
+                    showMessage(error.message, 'error');
+                });
+        }
+
+        function deleteDriver(name) {
+            if (!confirm(`Delete driver "${name}"? This removes the driver and user from the game.`)) return;
+            fetch('/api/drivers/' + encodeURIComponent(name), {
+                method: 'DELETE',
+                credentials: 'include'
+            })
+                .then(response => {
+                    if (response.status === 204) {
+                        showMessage(`Driver "${name}" deleted.`, 'success');
+                        loadDrivers();
+                        return;
+                    }
+                    return response.json().then(data => {
+                        throw new Error(data.error || 'Delete failed (' + response.status + ')');
+                    });
+                })
+                .catch(error => {
+                    showMessage(error.message, 'error');
+                });
+        }
+
+        loadDrivers();
+    </script>
+</body>
+</html>
