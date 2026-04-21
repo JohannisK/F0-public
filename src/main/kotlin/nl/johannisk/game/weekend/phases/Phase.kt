@@ -1,6 +1,6 @@
 package nl.johannisk.game.weekend.phases
 
-import nl.johannisk.game.DriverStanding
+import nl.johannisk.game.presentation.DriverStandingResponse
 import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.DriveStats
 import nl.johannisk.game.world.Driver
@@ -18,7 +18,7 @@ sealed interface Phase {
     val canRegister: Boolean
     val canModifyCar: Boolean
     val status: StatusResponse
-    val standings: List<DriverStanding>
+    val standings: List<DriverStandingResponse>
 
     fun initPhase() {
         val allDrivers = World.drivers
@@ -44,9 +44,9 @@ data class PreSeason(var fp1Start: Instant) : Phase {
     override val canModifyCar = true
     override val status: StatusResponse
         get() = StatusResponse("Pre-Season", null, (fp1Start.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0))
-    override val standings: List<DriverStanding>
+    override val standings: List<DriverStandingResponse>
         get() = (World.driversOnTrack + World.driversInPit).map {
-                DriverStanding(
+                DriverStandingResponse(
                     null,
                     it.car.driverNumber,
                     it.name,
@@ -70,11 +70,11 @@ data class FreePractise1(var fp1End: Instant) : Phase {
     override val canModifyCar = true
     override val status: StatusResponse
         get() = StatusResponse("Free Practise 1", null, (fp1End.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0))
-    override val standings: List<DriverStanding>
+    override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
             .mapIndexed { index, driver ->
-            DriverStanding(
+            DriverStandingResponse(
                 index,
                 driver.car.driverNumber,
                 driver.name,
@@ -99,11 +99,11 @@ data class FreePractise2(var fp2Start: Instant, var fp2End: Instant) : Phase {
     override val canModifyCar = true
     override val status: StatusResponse
         get() = StatusResponse("Free Practise 2", (fp2Start.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0), (fp2End.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0))
-    override val standings: List<DriverStanding>
+    override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
             .mapIndexed { index, driver ->
-                DriverStanding(
+                DriverStandingResponse(
                     index,
                     driver.car.driverNumber,
                     driver.name,
@@ -128,11 +128,11 @@ data class Qualifying(var qStart: Instant, var qEnd: Instant) : Phase {
     override val canModifyCar = false
     override val status: StatusResponse
         get() = StatusResponse("Qualifying", (qStart.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0), (qEnd.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0))
-    override val standings: List<DriverStanding>
+    override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
             .mapIndexed { index, driver ->
-                DriverStanding(
+                DriverStandingResponse(
                     index,
                     driver.car.driverNumber,
                     driver.name,
@@ -157,7 +157,7 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
     override val canModifyCar = false
     override val status: StatusResponse
         get() = StatusResponse("Race", (raceStart.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0), null)
-    override val standings: List<DriverStanding>
+    override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(
                 compareBy<Driver> { it.car.phase.finished == null }
@@ -165,7 +165,7 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
                     .thenByDescending { it.car.phase.lapCount + World.track.convertPosition(it.car.driveStats.lane, it.car.driveStats.position, 0) }
             )
             .mapIndexed { index, driver ->
-                DriverStanding(
+                DriverStandingResponse(
                     index,
                     driver.car.driverNumber,
                     driver.name,

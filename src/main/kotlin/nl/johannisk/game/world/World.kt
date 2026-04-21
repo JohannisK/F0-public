@@ -1,7 +1,7 @@
 package nl.johannisk.game.world
 
 import kotlinx.coroutines.sync.Mutex
-import nl.johannisk.game.CarPositionResponse
+import nl.johannisk.game.presentation.CarPositionResponse
 import nl.johannisk.game.persistChannel
 import nl.johannisk.game.snapshotDrivers
 import nl.johannisk.game.world.track.Track

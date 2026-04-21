@@ -1,6 +1,8 @@
-package nl.johannisk.game
+package nl.johannisk.game.presentation
 
-@kotlinx.serialization.Serializable
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class CarPositionResponse(
     val driverName: String,
     val driverNumber: Int,
