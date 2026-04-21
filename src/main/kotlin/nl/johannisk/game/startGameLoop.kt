@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
 import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.World
 
@@ -17,10 +18,12 @@ fun Application.startGameLoop() {
     gameLoopJob = launch {
         while (true) {
             val start = System.currentTimeMillis()
-            Weekend.tick()
-            World.tick()
+            World.mutex.withLock {
+                Weekend.tick()
+                World.tick()
+            }
             val elapsed = System.currentTimeMillis() - start
-            delay((500L - elapsed).coerceAtLeast(0))
+            delay((1000L - elapsed).coerceAtLeast(0))
         }
     }
 

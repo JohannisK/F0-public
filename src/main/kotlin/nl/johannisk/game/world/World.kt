@@ -1,8 +1,15 @@
 package nl.johannisk.game.world
 
-import nl.johannisk.game.track.Track
+import kotlinx.coroutines.sync.Mutex
+import nl.johannisk.game.CarPositionResponse
+import nl.johannisk.game.persistChannel
+import nl.johannisk.game.snapshotDrivers
+import nl.johannisk.game.world.track.Track
+import nl.johannisk.game.weekend.Weekend
 
 object World {
+
+    val mutex = Mutex()
 
     val track: Track = Track.loadZandvoort()
 
@@ -12,6 +19,33 @@ object World {
         get() = (driversOnTrack + driversInPit).toList()
 
     fun tick() {
+        //dummy driving
+        if(Weekend.current.shouldUpdate) {
+            if (driversInPit.isNotEmpty()) {
+                val first = driversInPit.removeFirst()
+                driversOnTrack.add(first)
+            }
 
+            driversOnTrack.forEach {
+                it.car.driveStats.position += 20;
+                it.car.driveStats.position %= track.length
+            }
+        }
+
+        //dummy driving
+
+        persistChannel.trySend(snapshotDrivers())
+    }
+
+    fun getCars(): List<CarPositionResponse> {
+        return driversOnTrack.map { CarPositionResponse(
+            it.name,
+            it.number,
+            it.car.livery1,
+            it.car.livery2,
+            it.car.driveStats.lane,
+            it.car.driveStats.position,
+            it.car.driveStats.newspeed
+        ) }
     }
 }

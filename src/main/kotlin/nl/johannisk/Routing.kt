@@ -1,20 +1,35 @@
 package nl.johannisk
 
-import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
+import io.ktor.http.*
+import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
-import io.ktor.server.http.content.staticResources
-import io.ktor.server.plugins.origin
-import io.ktor.server.request.receive
+import io.ktor.server.auth.*
+import io.ktor.server.http.content.*
+import io.ktor.server.plugins.*
+import io.ktor.server.plugins.contentnegotiation.*
+import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import nl.johannisk.game.registerDriver
+import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.World
 import nl.johannisk.rest.DriverRequest
 import nl.johannisk.rest.ValidationResult
-import nl.johannisk.service.DriverService
 
 fun Application.configureRouting() {
+    install(ContentNegotiation) {
+        json()
+    }
+    install(Authentication) {
+        basic("auth-basic") {
+            realm = "F0 Admin"
+            validate { credentials ->
+                if (credentials.name == "admin" && credentials.password == "admin") {
+                    UserIdPrincipal(credentials.name)
+                } else null
+            }
+        }
+    }
     routing {
         staticResources("/", "static")
 
@@ -34,14 +49,14 @@ fun Application.configureRouting() {
         }
 
         get("/api/standings") {
-            //call.respond(RaceWeekend.phase.getStandings())
+            call.respond(Weekend.current.standings)
         }
 
         get("/api/status") {
-            //call.respond(RaceWeekend.phase.getStatus())
+            call.respond(Weekend.current.status)
         }
 
-        get("/api/podium") {
+        /*get("/api/podium") {
             //call.respond(PodiumStatsService.compute())
         }
 
@@ -60,7 +75,7 @@ fun Application.configureRouting() {
             val speeds = phaseName?.let { FastestLapService.getSegmentSpeeds(it, driver) }
             call.respond(speeds ?: emptyMap<Int, Double>())
         }
-
+*/
         authenticate("auth-basic") {
             get("/track/zandvoort.csv") {
                 if (call.isAdmin()) {
@@ -74,13 +89,16 @@ fun Application.configureRouting() {
                     call.respond(HttpStatusCode.Unauthorized)
                 }
             }
+
             get("/api/cars") {
                 if (call.isAdmin()) {
-                    call.respond(World.getState())
+                    call.respond(World.getCars())
                 } else {
                     call.respond(HttpStatusCode.Unauthorized)
                 }
             }
+
+        }/*
 
             get("/api/drivers") {
                 if (call.isAdmin()) {
@@ -142,7 +160,7 @@ fun Application.configureRouting() {
                     }
                 }
             }
-        }
+        }*/
     }
 }
 

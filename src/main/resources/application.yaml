@@ -4,3 +4,8 @@ ktor:
       - nl.johannisk.ApplicationKt.module
   deployment:
     port: 8080
+
+database:
+  url: "$DB_URL:jdbc:postgresql://localhost:5432/f0"
+  user: "$DB_USER:f0"
+  password: "$DB_PASSWORD:f0"

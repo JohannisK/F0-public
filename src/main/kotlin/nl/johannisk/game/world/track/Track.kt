@@ -1,4 +1,6 @@
-package nl.johannisk.game.track
+package nl.johannisk.game.world.track
+
+import nl.johannisk.game.track.Segment
 
 class Track(private val segments: List<Segment>) {
 

@@ -8,4 +8,4 @@ class Driver(
     var sourceAddress: String,
     var resolvedIps: List<String>,
     var car: Car
-) {}
+)

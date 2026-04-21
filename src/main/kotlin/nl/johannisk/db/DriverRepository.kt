@@ -1,13 +1,127 @@
 package nl.johannisk.db
 
-import nl.johannisk.game.car.Car
-import nl.johannisk.game.driver.Driver
+import kotlinx.coroutines.Dispatchers
+import nl.johannisk.game.DriverSnapshot
+import nl.johannisk.game.world.Car
+import nl.johannisk.game.world.Driver
+import nl.johannisk.game.world.DriveStats
+import nl.johannisk.game.world.PhaseStats
+import nl.johannisk.game.world.WeekendStats
+import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.upsert
 
 object DriverRepository {
 
+    suspend fun upsertAll(snapshots: List<DriverSnapshot>) {
+        newSuspendedTransaction(Dispatchers.IO) {
+            snapshots.forEach { s ->
+                Drivers.upsert {
+                    it[name] = s.name
+                    it[number] = s.number
+                    it[pass] = s.pass
+                    it[host] = s.host
+                    it[sourceAddress] = s.sourceAddress
+                    it[resolvedIps] = s.resolvedIps.joinToString(",")
+                    it[onTrack] = s.onTrack
+                }
+                Cars.upsert {
+                    val d = s.car.driveStats
+                    val w = s.car.weekendStats
+                    it[driverName] = s.name
+                    it[driverNumber] = s.car.driverNumber
+                    it[livery1] = s.car.livery1
+                    it[livery2] = s.car.livery2
+                    it[engine] = s.car.engine
+                    it[breaks] = s.car.breaks
+                    it[steering] = s.car.steering
+                    it[driveSector] = d.sector
+                    it[driveLane] = d.lane
+                    it[drivePosition] = d.position
+                    it[driveOldspeed] = d.oldspeed
+                    it[driveNewspeed] = d.newspeed
+                    it[driveStartTime] = d.startTime
+                    it[driveEndTime] = d.endTime
+                    it[driveCrashed] = d.crashed
+                    it[weekendBestLap] = w.bestLap
+                    it[weekendMaxSpeed] = w.maxSpeed
+                    it[weekendCrashCount] = w.crashCount
+                    it[weekendLapCount] = w.lapCount
+                }
+                PhaseStatsTable.deleteWhere { driverName eq s.name }
+                s.car.phaseStats.forEach { (phaseName, p) ->
+                    PhaseStatsTable.upsert {
+                        it[driverName] = s.name
+                        it[phase] = phaseName
+                        it[finished] = p.finished
+                        it[bestLap] = p.bestLap
+                        it[maxSpeed] = p.maxSpeed
+                        it[crashCount] = p.crashCount
+                        it[lapCount] = p.lapCount
+                    }
+                }
+            }
+        }
+    }
+
+    fun loadAll(): List<Pair<Driver, Boolean>> = transaction {
+        val phasesByDriver = PhaseStatsTable.selectAll().groupBy { it[PhaseStatsTable.driverName] }
+
+        (Drivers innerJoin Cars).selectAll().map { row ->
+            val name = row[Drivers.name]
+            val phases = phasesByDriver[name].orEmpty()
+                .associate { it[PhaseStatsTable.phase] to it.toPhaseStats() }
+                .toMutableMap()
+            row.toDriver(phases) to row[Drivers.onTrack]
+        }
+    }
+
+    private fun ResultRow.toPhaseStats() = PhaseStats(
+        finished = this[PhaseStatsTable.finished],
+        bestLap = this[PhaseStatsTable.bestLap],
+        maxSpeed = this[PhaseStatsTable.maxSpeed],
+        crashCount = this[PhaseStatsTable.crashCount],
+        lapCount = this[PhaseStatsTable.lapCount],
+    )
+
+    private fun ResultRow.toDriver(phaseStats: MutableMap<String, PhaseStats>): Driver {
+        val car = Car(
+            driverNumber = this[Cars.driverNumber],
+            livery1 = this[Cars.livery1],
+            livery2 = this[Cars.livery2],
+            engine = this[Cars.engine],
+            breaks = this[Cars.breaks],
+            steering = this[Cars.steering],
+            driveStats = DriveStats(
+                sector = this[Cars.driveSector],
+                lane = this[Cars.driveLane],
+                position = this[Cars.drivePosition],
+                oldspeed = this[Cars.driveOldspeed],
+                newspeed = this[Cars.driveNewspeed],
+                startTime = this[Cars.driveStartTime],
+                endTime = this[Cars.driveEndTime],
+                crashed = this[Cars.driveCrashed],
+            ),
+            phaseStats = phaseStats,
+            weekendStats = WeekendStats(
+                bestLap = this[Cars.weekendBestLap],
+                maxSpeed = this[Cars.weekendMaxSpeed],
+                crashCount = this[Cars.weekendCrashCount],
+                lapCount = this[Cars.weekendLapCount],
+            ),
+        )
+        return Driver(
+            number = this[Drivers.number],
+            name = this[Drivers.name],
+            pass = this[Drivers.pass],
+            host = this[Drivers.host],
+            sourceAddress = this[Drivers.sourceAddress],
+            resolvedIps = this[Drivers.resolvedIps].split(",").filter { it.isNotBlank() },
+            car = car,
+        )
+    }
 }

@@ -1,5 +1,7 @@
 package nl.johannisk.game.world
 
+import nl.johannisk.game.weekend.Weekend
+
 class Car(
     var driverNumber: Int,
     var livery1: String,
@@ -7,15 +9,21 @@ class Car(
     var engine: Int,
     var breaks: Int,
     var steering: Int,
-    var sector: Int = 0,
-    var lane: Int = 0,
-    var position: Double = 0.0,
-    var oldspeed: Double = 0.0,
-    var newspeed: Double = 0.0,
-    var maxSpeed: Double = 0.0,
-    var crashCount: Int = 0,
-    var lapCount: Int = 0,
-    var startTime: Long? = null,
-    var endTime: Long? = null,
-    var crashed: Boolean = false) {
+    var driveStats: DriveStats,
+    var weekendStats: WeekendStats,
+    var phaseStats: MutableMap<String, PhaseStats> = mutableMapOf()) {
+    val previousPhase: PhaseStats
+        get() {
+            if(!phaseStats.containsKey(Weekend.previous.toString())) {
+                phaseStats[Weekend.previous.toString()] = PhaseStats()
+            }
+            return phaseStats[Weekend.previous.toString()]!!
+        }
+    val phase: PhaseStats
+        get() {
+            if(!phaseStats.containsKey(Weekend.current.toString())) {
+                phaseStats[Weekend.current.toString()] = PhaseStats()
+            }
+            return phaseStats[Weekend.current.toString()]!!
+        }
 }

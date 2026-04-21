@@ -1,8 +1,11 @@
 package nl.johannisk.game
 
+import kotlinx.coroutines.sync.withLock
 import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.Car
+import nl.johannisk.game.world.DriveStats
 import nl.johannisk.game.world.Driver
+import nl.johannisk.game.world.WeekendStats
 import nl.johannisk.game.world.World
 import nl.johannisk.rest.DriverRequest
 import nl.johannisk.rest.ValidationResult
@@ -14,19 +17,24 @@ import java.net.UnknownHostException
 
 private val log = LoggerFactory.getLogger("nl.johannisk.game.DriverRegistration")
 
-fun registerDriver(driverRequest: DriverRequest, sourceAddress: String): ValidationResult {
+suspend fun registerDriver(driverRequest: DriverRequest, sourceAddress: String): ValidationResult {
     val validation = validateRequest(driverRequest)
     if (validation is ValidationResult.Error) {
         log.warn("Validation failed for driver '{}': {}", driverRequest.driverName, validation.message)
         return validation
     }
 
-    val existingDriver = World.drivers.find { it.name == driverRequest.driverName }
-
-    return if (existingDriver != null) {
-        updateDriver(existingDriver, driverRequest, sourceAddress)
-    } else {
-        registerNewDriver(driverRequest, sourceAddress)
+    return World.mutex.withLock {
+        val existingDriver = World.drivers.find { it.name == driverRequest.driverName }
+        val existingNumber = World.drivers.find { it.name != driverRequest.driverName && it.number == driverRequest.driverNumber }
+        if (existingNumber != null) {
+            return ValidationResult.Error("That number has been taken")
+        }
+        if (existingDriver != null) {
+            updateDriver(existingDriver, driverRequest, sourceAddress)
+        } else {
+            registerNewDriver(driverRequest, sourceAddress)
+        }
     }
 }
 
@@ -67,7 +75,10 @@ internal fun registerNewDriver(driverRequest: DriverRequest, sourceAddress: Stri
             driverRequest.livery2,
             driverRequest.engine,
             driverRequest.breaks,
-            driverRequest.steering
+            driverRequest.steering,
+            DriveStats(),
+            WeekendStats()
+
         )
         val newDriver = Driver(
             driverRequest.driverNumber,
