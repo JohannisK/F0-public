@@ -44,7 +44,7 @@ object Cars : Table("cars") {
 object PhaseStatsTable : Table("phase_stats") {
     val driverName = varchar("driver_name", 64)
         .references(Drivers.name, onDelete = ReferenceOption.CASCADE, onUpdate = ReferenceOption.CASCADE)
-    val phase = varchar("phase", 64)
+    val phase = integer("phase")
     val finished = long("finished").nullable()
     val bestLap = long("best_lap").nullable()
     val maxSpeed = double("max_speed")

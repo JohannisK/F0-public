@@ -10,7 +10,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 
 object Weekend {
-    private var currentIndex: Int = 0
+    var currentIndex: Int = 0
     val previous: Phase
         get() = phases[currentIndex - 1]
     val current: Phase

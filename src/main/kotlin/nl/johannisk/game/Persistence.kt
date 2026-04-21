@@ -34,7 +34,7 @@ data class CarSnapshot(
     val breaks: Int,
     val steering: Int,
     val driveStats: DriveStats,
-    val phaseStats: Map<String, PhaseStats>,
+    val phaseStats: Map<Int, PhaseStats>,
     val weekendStats: WeekendStats
 )
 

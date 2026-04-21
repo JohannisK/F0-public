@@ -32,7 +32,6 @@ sealed interface Phase {
     }
 
     fun sorted(allDrivers: List<Driver>): Collection<Driver>
-
 }
 
 data class PreSeason(var fp1Start: Instant) : Phase {
@@ -94,7 +93,8 @@ data class FreePractise2(var fp2Start: Instant, var fp2End: Instant) : Phase {
         get() = Clock.System.now() > fp2End
     override val collisions = true
     override val canPit = true
-    override val shouldUpdate = Clock.System.now() > fp2Start
+    override val shouldUpdate: Boolean
+        get() = Clock.System.now() > fp2Start
     override val canRegister = true
     override val canModifyCar = true
     override val status: StatusResponse
@@ -122,7 +122,8 @@ data class Qualifying(var qStart: Instant, var qEnd: Instant) : Phase {
         get() = Clock.System.now() > qEnd
     override val collisions = true
     override val canPit = true
-    override val shouldUpdate = Clock.System.now() > qStart
+    override val shouldUpdate: Boolean
+        get() = Clock.System.now() > qStart
     override val canRegister = false
     override val canModifyCar = false
     override val status: StatusResponse
@@ -150,7 +151,8 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
         get() = isRaceDone()
     override val collisions = true
     override val canPit = true
-    override val shouldUpdate = Clock.System.now() > raceStart
+    override val shouldUpdate: Boolean
+        get() = Clock.System.now() > raceStart
     override val canRegister = false
     override val canModifyCar = false
     override val status: StatusResponse
@@ -179,8 +181,9 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
         World.driversOnTrack.addAll(sorted(allDrivers))
         allDrivers.forEachIndexed { index, driver ->
             driver.car.driveStats = DriveStats()
-            driver.car.driveStats.position = World.track.length - (40 + index * 20)
-            driver.car.driveStats.lane = 1 - (index % 3)
+            val targetLane = 1 - (index % 3)
+            driver.car.driveStats.position = World.track.convertPosition(0,World.track.length - (40 + index * 20), targetLane)
+            driver.car.driveStats.lane = targetLane
         }
     }
 

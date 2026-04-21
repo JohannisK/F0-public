@@ -88,7 +88,7 @@ object DriverRepository {
         lapCount = this[PhaseStatsTable.lapCount],
     )
 
-    private fun ResultRow.toDriver(phaseStats: MutableMap<String, PhaseStats>): Driver {
+    private fun ResultRow.toDriver(phaseStats: MutableMap<Int, PhaseStats>): Driver {
         val car = Car(
             driverNumber = this[Cars.driverNumber],
             livery1 = this[Cars.livery1],

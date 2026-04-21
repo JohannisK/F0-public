@@ -11,19 +11,19 @@ class Car(
     var steering: Int,
     var driveStats: DriveStats,
     var weekendStats: WeekendStats,
-    var phaseStats: MutableMap<String, PhaseStats> = mutableMapOf()) {
+    var phaseStats: MutableMap<Int, PhaseStats> = mutableMapOf()) {
     val previousPhase: PhaseStats
         get() {
-            if(!phaseStats.containsKey(Weekend.previous.toString())) {
-                phaseStats[Weekend.previous.toString()] = PhaseStats()
+            if(!phaseStats.containsKey(Weekend.currentIndex - 1)) {
+                phaseStats[Weekend.currentIndex - 1] = PhaseStats()
             }
-            return phaseStats[Weekend.previous.toString()]!!
+            return phaseStats[Weekend.currentIndex - 1]!!
         }
     val phase: PhaseStats
         get() {
-            if(!phaseStats.containsKey(Weekend.current.toString())) {
-                phaseStats[Weekend.current.toString()] = PhaseStats()
+            if(!phaseStats.containsKey(Weekend.currentIndex)) {
+                phaseStats[Weekend.currentIndex] = PhaseStats()
             }
-            return phaseStats[Weekend.current.toString()]!!
+            return phaseStats[Weekend.currentIndex]!!
         }
 }
