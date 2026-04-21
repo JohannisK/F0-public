@@ -5,8 +5,11 @@ import nl.johannisk.game.track.Segment
 class Track(private val segments: List<Segment>) {
 
     val totalSegments: Int = segments.count { it.lane == 0 }
-    val length: Double = requireNotNull(getSegment(totalSegments - 1, 0)).distance + 10
 
+    fun getLength(lane: Int): Double {
+        val segment = getSegment(totalSegments - 1, lane)
+        return requireNotNull(segment).distance + 10
+    }
     fun getSegment(segmentId: Int, lane: Int): Segment? =
         segments.find { it.segmentId == segmentId && it.lane == lane }
 

@@ -162,7 +162,7 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
             .sortedWith(
                 compareBy<Driver> { it.car.phase.finished == null }
                     .thenBy { it.car.phase.finished ?: Long.MAX_VALUE }
-                    .thenByDescending { it.car.phase.lapCount + it.car.driveStats.position }
+                    .thenByDescending { it.car.phase.lapCount + World.track.convertPosition(it.car.driveStats.lane, it.car.driveStats.position, 0) }
             )
             .mapIndexed { index, driver ->
                 DriverStanding(
@@ -182,7 +182,7 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
         allDrivers.forEachIndexed { index, driver ->
             driver.car.driveStats = DriveStats()
             val targetLane = 1 - (index % 3)
-            driver.car.driveStats.position = World.track.convertPosition(0,World.track.length - (40 + index * 20), targetLane)
+            driver.car.driveStats.position = World.track.getLength(targetLane) - (40 + index * 20)
             driver.car.driveStats.lane = targetLane
         }
     }

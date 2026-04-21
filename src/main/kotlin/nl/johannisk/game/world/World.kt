@@ -27,11 +27,10 @@ object World {
             }
 
             driversOnTrack.forEach {
-                it.car.driveStats.position += 20;
-                it.car.driveStats.position %= track.length
+                it.car.driveStats.position += 40;
+                it.car.driveStats.position %= track.getLength(it.car.driveStats.lane)
             }
         }
-
         //dummy driving
 
         persistChannel.trySend(snapshotDrivers())

@@ -182,6 +182,24 @@
         let offsetY = 0;
         let currentStatus = null;
 
+        const LANE_SPACING_FACTOR = 3;
+        const lane0ByIdCache = new Map();
+        function lane0For(segmentId) {
+            if (!lane0ByIdCache.has(segmentId)) {
+                lane0ByIdCache.set(segmentId, trackData.find(s => s.segmentId === segmentId && s.lane === 0));
+            }
+            return lane0ByIdCache.get(segmentId);
+        }
+        function spreadPoint(segment, which) {
+            const lane0 = lane0For(segment.segmentId);
+            const sx = which === 'start' ? segment.startX : segment.endX;
+            const sy = which === 'start' ? segment.startY : segment.endY;
+            if (!lane0 || segment.lane === 0) return { x: sx, y: sy };
+            const lx = which === 'start' ? lane0.startX : lane0.endX;
+            const ly = which === 'start' ? lane0.startY : lane0.endY;
+            return { x: lx + (sx - lx) * LANE_SPACING_FACTOR, y: ly + (sy - ly) * LANE_SPACING_FACTOR };
+        }
+
         // Load CSV data (browser will show auth popup automatically)
         fetch('/track/zandvoort.csv', { credentials: 'include' })
             .then(response => response.text())
@@ -215,12 +233,16 @@
                 };
 
                 trackData.push(segment);
+            }
 
-                // Update bounds
-                bounds.minX = Math.min(bounds.minX, segment.startX, segment.endX);
-                bounds.maxX = Math.max(bounds.maxX, segment.startX, segment.endX);
-                bounds.minY = Math.min(bounds.minY, segment.startY, segment.endY);
-                bounds.maxY = Math.max(bounds.maxY, segment.startY, segment.endY);
+            // Compute bounds against the spread-out geometry so outer lanes don't clip.
+            for (const segment of trackData) {
+                const s = spreadPoint(segment, 'start');
+                const e = spreadPoint(segment, 'end');
+                bounds.minX = Math.min(bounds.minX, s.x, e.x);
+                bounds.maxX = Math.max(bounds.maxX, s.x, e.x);
+                bounds.minY = Math.min(bounds.minY, s.y, e.y);
+                bounds.maxY = Math.max(bounds.maxY, s.y, e.y);
             }
 
             // Calculate scale and offset once
@@ -263,12 +285,14 @@
                 const laneSegments = trackData.filter(s => s.lane === lane);
 
                 laneSegments.forEach((segment, index) => {
-                    const x1 = segment.startX * scale + offsetX;
-                    const y1 = segment.startY * scale + offsetY;
-                    const x2 = segment.endX * scale + offsetX;
-                    const y2 = segment.endY * scale + offsetY;
+                    const s = spreadPoint(segment, 'start');
+                    const e = spreadPoint(segment, 'end');
+                    const x1 = s.x * scale + offsetX;
+                    const y1 = s.y * scale + offsetY;
+                    const x2 = e.x * scale + offsetX;
+                    const y2 = e.y * scale + offsetY;
 
-                    ctx.strokeStyle = radiusToColor(segment.radius);
+                    ctx.strokeStyle = (segment.segmentId % 2 === 1) ? '#ff3333' : '#ffdd33';
                     ctx.lineWidth = lineWidth;
                     ctx.beginPath();
                     ctx.moveTo(x1, y1);
@@ -283,8 +307,9 @@
                     ctx.textAlign = 'center';
                     laneSegments.forEach((segment) => {
                         if (segment.segmentId % 10 === 0) {
-                            const x = segment.startX * scale + offsetX;
-                            const y = segment.startY * scale + offsetY;
+                            const s = spreadPoint(segment, 'start');
+                            const x = s.x * scale + offsetX;
+                            const y = s.y * scale + offsetY;
                             ctx.fillText(segment.segmentId.toString(), x, y);
                         }
                     });
@@ -303,10 +328,12 @@
 
                 if (!segment) return; // Skip if segment not found
 
-                // Calculate x/y from segment
+                // Calculate x/y from segment (with lane spacing applied)
                 const progressInSegment = (car.position - segment.distance) / 10.0;
-                const carX = segment.startX + (segment.endX - segment.startX) * progressInSegment;
-                const carY = segment.startY + (segment.endY - segment.startY) * progressInSegment;
+                const s = spreadPoint(segment, 'start');
+                const e = spreadPoint(segment, 'end');
+                const carX = s.x + (e.x - s.x) * progressInSegment;
+                const carY = s.y + (e.y - s.y) * progressInSegment;
 
                 const x = carX * scale + offsetX;
                 const y = carY * scale + offsetY;

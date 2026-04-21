@@ -23,7 +23,7 @@ fun Application.startGameLoop() {
                 World.tick()
             }
             val elapsed = System.currentTimeMillis() - start
-            delay((1000L - elapsed).coerceAtLeast(0))
+            delay((500L - elapsed).coerceAtLeast(0))
         }
     }
 
