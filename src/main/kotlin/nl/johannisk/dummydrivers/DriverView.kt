@@ -19,7 +19,7 @@ data class DriverView (
 data class Lane (
     val radius: Double,
     val distance: Double,
-    val car: CarInView?
+    val car: List<CarInView>
 )
 
 @Serializable
@@ -27,5 +27,6 @@ data class CarInView (
     val order: Int,
     val driverNumber: Int,
     val braking: Boolean,
-    val speed: Double
+    val speed: Double,
+    val positionInSegment: Double
 )

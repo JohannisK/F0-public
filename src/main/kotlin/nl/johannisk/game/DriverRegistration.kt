@@ -55,7 +55,6 @@ internal fun updateDriver(
     } else {
         existingDriver.host = driverRequest.host
         existingDriver.number = driverRequest.driverNumber
-        existingDriver.car.driverNumber = driverRequest.driverNumber
         existingDriver.car.engine = driverRequest.engine
         existingDriver.car.steering = driverRequest.steering
         existingDriver.car.breaks = driverRequest.breaks
@@ -70,7 +69,6 @@ internal fun registerNewDriver(driverRequest: DriverRequest, sourceAddress: Stri
         ValidationResult.Error("Your entry is a little late")
     } else {
         val newCar = Car(
-            driverRequest.driverNumber,
             driverRequest.livery1,
             driverRequest.livery2,
             driverRequest.engine,
@@ -87,7 +85,9 @@ internal fun registerNewDriver(driverRequest: DriverRequest, sourceAddress: Stri
             driverRequest.host,
             sourceAddress,
             resolveHostIps(driverRequest.host),
-            newCar
+            newCar,
+            0,
+            0
         )
         World.driversInPit.add(newDriver)
         ValidationResult.Success

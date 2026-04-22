@@ -28,25 +28,30 @@ object DriverRepository {
                     it[sourceAddress] = s.sourceAddress
                     it[resolvedIps] = s.resolvedIps.joinToString(",")
                     it[onTrack] = s.onTrack
+                    it[order] = s.order
+                    it[errorCount] = s.errorCount
                 }
                 Cars.upsert {
                     val d = s.car.driveStats
                     val w = s.car.weekendStats
                     it[driverName] = s.name
-                    it[driverNumber] = s.car.driverNumber
                     it[livery1] = s.car.livery1
                     it[livery2] = s.car.livery2
                     it[engine] = s.car.engine
                     it[breaks] = s.car.breaks
                     it[steering] = s.car.steering
-                    it[driveSector] = d.sector
+                    it[driveSegment] = d.segment
                     it[driveLane] = d.lane
+                    it[drivePositionInSegment] = d.positionInSegment
                     it[drivePosition] = d.position
                     it[driveOldspeed] = d.oldspeed
                     it[driveNewspeed] = d.newspeed
                     it[driveStartTime] = d.startTime
                     it[driveEndTime] = d.endTime
                     it[driveCrashed] = d.crashed
+                    it[driveInPit] = d.inPit
+                    it[drivePedal] = d.pedal
+                    it[driveSteer] = d.steer
                     it[weekendBestLap] = w.bestLap
                     it[weekendMaxSpeed] = w.maxSpeed
                     it[weekendCrashCount] = w.crashCount
@@ -90,21 +95,24 @@ object DriverRepository {
 
     private fun ResultRow.toDriver(phaseStats: MutableMap<Int, PhaseStats>): Driver {
         val car = Car(
-            driverNumber = this[Cars.driverNumber],
             livery1 = this[Cars.livery1],
             livery2 = this[Cars.livery2],
             engine = this[Cars.engine],
             breaks = this[Cars.breaks],
             steering = this[Cars.steering],
             driveStats = DriveStats(
-                sector = this[Cars.driveSector],
+                segment = this[Cars.driveSegment],
                 lane = this[Cars.driveLane],
+                positionInSegment = this[Cars.drivePositionInSegment],
                 position = this[Cars.drivePosition],
                 oldspeed = this[Cars.driveOldspeed],
                 newspeed = this[Cars.driveNewspeed],
                 startTime = this[Cars.driveStartTime],
                 endTime = this[Cars.driveEndTime],
                 crashed = this[Cars.driveCrashed],
+                inPit = this[Cars.driveInPit],
+                pedal = this[Cars.drivePedal],
+                steer = this[Cars.driveSteer],
             ),
             phaseStats = phaseStats,
             weekendStats = WeekendStats(
@@ -122,6 +130,8 @@ object DriverRepository {
             sourceAddress = this[Drivers.sourceAddress],
             resolvedIps = this[Drivers.resolvedIps].split(",").filter { it.isNotBlank() },
             car = car,
+            order = this[Drivers.order],
+            errorCount = this[Drivers.errorCount],
         )
     }
 }

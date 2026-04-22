@@ -48,7 +48,7 @@ data class PreSeason(var fp1Start: Instant) : Phase {
         get() = (World.driversOnTrack + World.driversInPit).map {
                 DriverStandingResponse(
                     null,
-                    it.car.driverNumber,
+                    it.number,
                     it.name,
                     null,
                     0
@@ -75,8 +75,8 @@ data class FreePractise1(var fp1End: Instant) : Phase {
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
             .mapIndexed { index, driver ->
             DriverStandingResponse(
-                index,
-                driver.car.driverNumber,
+                index + 1,
+                driver.number,
                 driver.name,
                 driver.car.phase.bestLap,
                 driver.car.phase.lapCount
@@ -104,8 +104,8 @@ data class FreePractise2(var fp2Start: Instant, var fp2End: Instant) : Phase {
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
             .mapIndexed { index, driver ->
                 DriverStandingResponse(
-                    index,
-                    driver.car.driverNumber,
+                    index + 1,
+                    driver.number,
                     driver.name,
                     driver.car.phase.bestLap,
                     driver.car.phase.lapCount
@@ -133,8 +133,8 @@ data class Qualifying(var qStart: Instant, var qEnd: Instant) : Phase {
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
             .mapIndexed { index, driver ->
                 DriverStandingResponse(
-                    index,
-                    driver.car.driverNumber,
+                    index + 1,
+                    driver.number,
                     driver.name,
                     driver.car.phase.bestLap,
                     driver.car.phase.lapCount
@@ -166,8 +166,8 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
             )
             .mapIndexed { index, driver ->
                 DriverStandingResponse(
-                    index,
-                    driver.car.driverNumber,
+                    index + 1,
+                    driver.number,
                     driver.name,
                     driver.car.phase.bestLap,
                     min(driver.car.phase.lapCount, ((Weekend.phases.find { it is Race }) as Race).laps)

@@ -107,8 +107,8 @@ object DriverAIBack {
             }
 
             // Check for cars ahead
-            if (laneSegment.car != null && offset < 5) {
-                val carSpeed = laneSegment.car.speed
+            if (laneSegment.car.isNotEmpty() && offset < 5) {
+                val carSpeed = laneSegment.car.minOfOrNull { it.speed }!!
                 if (carSpeed < maxSegmentSpeed) {
                     segmentTargetSpeeds[offset] = carSpeed * 0.9
                     continue

@@ -11,8 +11,9 @@ data class PitView(
 @Serializable
 data class CarOnTrack(
     val driverNumber: Int,
-    val sector: Int,
+    val segment: Int,
     val lane: Int,
+    val positionInSegment: Double,
     val position: Double,
     val speed: Double
 )

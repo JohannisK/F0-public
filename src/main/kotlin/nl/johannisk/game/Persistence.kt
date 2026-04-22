@@ -23,11 +23,12 @@ data class DriverSnapshot(
     val sourceAddress: String,
     val resolvedIps: List<String>,
     val onTrack: Boolean,
+    val order: Int,
+    val errorCount: Int,
     val car: CarSnapshot
 )
 
 data class CarSnapshot(
-    val driverNumber: Int,
     val livery1: String,
     val livery2: String,
     val engine: Int,
@@ -52,11 +53,12 @@ private fun Driver.toSnapshot(onTrack: Boolean) = DriverSnapshot(
     sourceAddress = sourceAddress,
     resolvedIps = resolvedIps,
     onTrack = onTrack,
+    order = order,
+    errorCount = errorCount,
     car = car.toSnapshot()
 )
 
 private fun Car.toSnapshot() = CarSnapshot(
-    driverNumber = driverNumber,
     livery1 = livery1,
     livery2 = livery2,
     engine = engine,

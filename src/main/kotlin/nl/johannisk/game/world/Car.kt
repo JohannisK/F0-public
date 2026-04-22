@@ -3,7 +3,6 @@ package nl.johannisk.game.world
 import nl.johannisk.game.weekend.Weekend
 
 class Car(
-    var driverNumber: Int,
     var livery1: String,
     var livery2: String,
     var engine: Int,
@@ -26,4 +25,10 @@ class Car(
             }
             return phaseStats[Weekend.currentIndex]!!
         }
+
+    fun positionOnLane0(): Double {
+        val lane = driveStats.lane
+        val pos = driveStats.position
+        return if (lane == 0) pos else World.track.convertPosition(lane, pos, 0)
+    }
 }

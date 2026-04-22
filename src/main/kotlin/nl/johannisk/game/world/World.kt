@@ -1,8 +1,11 @@
 package nl.johannisk.game.world
 
 import kotlinx.coroutines.sync.Mutex
+import nl.johannisk.game.determineOrder
+import nl.johannisk.game.leavePit
 import nl.johannisk.game.presentation.CarPositionResponse
 import nl.johannisk.game.persistChannel
+import nl.johannisk.game.pollDrivers
 import nl.johannisk.game.snapshotDrivers
 import nl.johannisk.game.world.track.Track
 import nl.johannisk.game.weekend.Weekend
@@ -18,14 +21,12 @@ object World {
     val drivers
         get() = (driversOnTrack + driversInPit).toList()
 
-    fun tick() {
+    suspend fun tick() {
         //dummy driving
         if(Weekend.current.shouldUpdate) {
-            if (driversInPit.isNotEmpty()) {
-                val first = driversInPit.removeFirst()
-                driversOnTrack.add(first)
-            }
-
+            determineOrder()
+            pollDrivers()
+            leavePit()
             driversOnTrack.forEach {
                 it.car.driveStats.position += 40;
                 it.car.driveStats.position %= track.getLength(it.car.driveStats.lane)
