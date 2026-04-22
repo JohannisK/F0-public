@@ -4,9 +4,9 @@ object Max : Driver {
     override fun getNumber(): Int = 2
     override fun getRoute(): String = "max"
     override fun getLivery(): Pair<String, String> = Pair("#FF0011", "#00FFFF")
-    override fun getEngine(): Int = 5
+    override fun getEngine(): Int = 4
     override fun getBreaking(): Int = 3
-    override fun getSteering(): Int = 2
+    override fun getSteering(): Int = 3
     override fun getHost(): String = "http://johans-macbook-pro.local"
 
     // Physics constants based on car configuration
@@ -20,6 +20,7 @@ object Max : Driver {
     override fun handlePit(pitView: PitView): PitAction = PitAction(true)
 
     override fun handleDrive(driverView: DriverView): DriverAction {
-        return DriverAI.calculateDriveAction(driverView, physics, "Max")
+        //return DriverAI.calculateDriveAction(driverView, physics, "Max")
+        return PerfectLapAI.drive(driverView, getEngine(), getBreaking(), getSteering())
     }
 }

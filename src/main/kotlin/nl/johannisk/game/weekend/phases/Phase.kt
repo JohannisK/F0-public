@@ -1,10 +1,12 @@
 package nl.johannisk.game.weekend.phases
 
+import nl.johannisk.game.positionCar
 import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.DriveStats
 import nl.johannisk.game.world.Driver
 import nl.johannisk.game.world.LapStats
 import nl.johannisk.game.world.World
+import nl.johannisk.game.world.World.track
 import nl.johannisk.rest.DriverStandingResponse
 import nl.johannisk.rest.StatusResponse
 import kotlin.math.min
@@ -159,21 +161,21 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
     override val isFinished: Boolean
         get() = isRaceDone()
     override val collisions = true
-    override val canPit = true
+    override val canPit = false
     override val shouldUpdate: Boolean
         get() = Clock.System.now() > raceStart
     override val canRegister = false
     override val canModifyCar = false
     override val status: StatusResponse
         get() = StatusResponse("Race", raceStart, null, laps,
-            World.drivers.maxOfOrNull { it.car.phase.lapCount }?.coerceAtMost(laps)?.or(0)
+            World.drivers.maxOfOrNull { it.car.phase.lapCount + 1 }?.coerceAtMost(laps)?.or(1)
         )
     override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(
                 compareBy<Driver> { it.car.phase.finished == null }
                     .thenBy { it.car.phase.finished ?: Long.MAX_VALUE }
-                    .thenByDescending { it.car.phase.lapCount + World.track.convertPosition(it.car.driveStats.lane, it.car.driveStats.position, 0) }
+                    .thenByDescending { (it.car.phase.lapCount * track.getLength(0)) + track.convertPosition(it.car.driveStats.lane, it.car.driveStats.position, 0) }
             )
             .mapIndexed { index, driver ->
                 DriverStandingResponse(
@@ -193,10 +195,9 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
         World.driversInPit.clear()
         World.driversOnTrack.addAll(sorted(allDrivers))
         allDrivers.forEachIndexed { index, driver ->
-            driver.car.driveStats = DriveStats()
             val targetLane = 1 - (index % 3)
-            driver.car.driveStats.position = World.track.getLength(targetLane) - (40 + index * 20)
-            driver.car.driveStats.lane = targetLane
+            val startPosition = track.getLength(targetLane) - (40 + index * 20)
+            positionCar(driver.car, targetLane, startPosition)
         }
     }
 
@@ -220,5 +221,24 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
             }
             false
         }
+    }
+}
+
+class Podium() : Phase {
+    override val isFinished: Boolean
+        get() = false
+    override val collisions = false
+    override val canPit = false
+    override val shouldUpdate: Boolean
+        get() = false
+    override val canRegister = false
+    override val canModifyCar = false
+    override val status: StatusResponse
+        get() = StatusResponse("Podium", null, null, null, null)
+    override val standings: List<DriverStandingResponse>
+        get() = emptyList()
+
+    override fun sorted(allDrivers: List<Driver>): Collection<Driver> {
+        return allDrivers
     }
 }

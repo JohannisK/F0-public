@@ -4,9 +4,9 @@ object Jane : Driver {
     override fun getNumber(): Int = 99
     override fun getRoute(): String = "jane"
     override fun getLivery(): Pair<String, String> = Pair("#FF0000", "#0000FF")
-    override fun getEngine(): Int = 5
-    override fun getBreaking(): Int = 3
-    override fun getSteering(): Int = 2
+    override fun getEngine(): Int = 10
+    override fun getBreaking(): Int = 0
+    override fun getSteering(): Int = 0
     override fun getHost(): String = "http://localhost"
 
     // Physics constants based on car configuration
@@ -20,7 +20,8 @@ object Jane : Driver {
     override fun handlePit(pitView: PitView): PitAction = PitAction(true)
 
     override fun handleDrive(driverView: DriverView): DriverAction {
-        return DriverAI.calculateDriveAction(driverView, physics, "Jane")
+        //return DriverAI.calculateDriveAction(driverView, physics, "Jane")
+        return PerfectLapAI.drive(driverView, getEngine(), getBreaking(), getSteering())
     }
 
 

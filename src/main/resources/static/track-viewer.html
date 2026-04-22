@@ -491,6 +491,7 @@
                             <span class="driver-number">${entry.driverNumber}</span>
                             <span class="driver">${entry.driverName}</span>
                             <span class="time">${time}</span>
+                            <br><span class="laps">Laps: ${entry.lapsCompleted}</span>
                         </li>`;
                     }).join('');
                 })
@@ -517,7 +518,7 @@
                             <span class="rank">P${entry.standing}</span>
                             <span class="driver-number">${entry.driverNumber}</span>
                             <span class="driver">${entry.driverName}</span>
-                            <br><span class="laps">Best: ${bestLap}</span>
+                            <br><span class="laps">Lap ${entry.lapsCompleted} &mdash; Best: ${bestLap}</span>
                         </li>`;
                     }).join('');
                 })

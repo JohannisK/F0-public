@@ -31,12 +31,12 @@ private val client = HttpClient {
 }
 
 fun determineOrder() {
-    val onTrack = World.driversOnTrack
+    val (crashed, healthy) = World.driversOnTrack.partition { it.car.driveStats.crashed }
     val inPit = World.driversInPit
 
     var order = 0
-    if (onTrack.isNotEmpty()) {
-        val sorted = onTrack.sortedBy { it.car.positionOnLane0() }
+    if (healthy.isNotEmpty()) {
+        val sorted = healthy.sortedBy { it.car.positionOnLane0() }
         val n = sorted.size
         val lapLength = World.track.getLength(0)
 
@@ -59,6 +59,7 @@ fun determineOrder() {
         }
     }
 
+    crashed.forEach { it.order = order++ }
     inPit.forEach { it.order = order++ }
 }
 

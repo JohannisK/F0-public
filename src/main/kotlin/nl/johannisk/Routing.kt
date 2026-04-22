@@ -59,23 +59,18 @@ fun Application.configureRouting() {
         /*get("/api/podium") {
             //call.respond(PodiumStatsService.compute())
         }
-
-        get("/api/fastestLap/{driver}") {
+*/
+        get("/api/fastestLaps/{driver}") {
             val driver = call.parameters["driver"]
             if (driver.isNullOrBlank()) {
                 call.respond(HttpStatusCode.BadRequest, mapOf("error" to "Missing driver"))
                 return@get
             }
-            val phase = RaceWeekend.phase
-            val phaseName = when (phase) {
-                is PreSeason -> null
-                is Podium -> "Race"
-                else -> phase::class.simpleName
-            }
-            val speeds = phaseName?.let { FastestLapService.getSegmentSpeeds(it, driver) }
+
+            val speeds = World.drivers.firstOrNull { it.name == driver }?.car?.weekendStats?.fastestLapSegmentSpeeds
             call.respond(speeds ?: emptyMap<Int, Double>())
         }
-*/
+
         authenticate("auth-basic") {
             get("/track/zandvoort.csv") {
                 if (call.isAdmin()) {
