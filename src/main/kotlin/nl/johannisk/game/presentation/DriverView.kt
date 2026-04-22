@@ -23,14 +23,16 @@ data class DriverView(
             val totalSegments = World.track.totalSegments
             val rotated = (-10..20).associateWith { offset ->
                 val absoluteId = ((stats.segment + offset) % totalSegments + totalSegments) % totalSegments
-                segments[absoluteId] ?: emptyMap()
+                segments[absoluteId].orEmpty().mapValues { (_, lane) ->
+                    lane.copy(car = lane.car.filter { it.driverNumber != driver.number })
+                }
             }
             return DriverView(
                 driver.order,
                 driver.number,
                 stats.pedal,
                 stats.steer,
-                stats.newspeed,
+                100.0,//stats.newspeed,
                 stats.lane,
                 stats.crashed,
                 stats.positionInSegment,
