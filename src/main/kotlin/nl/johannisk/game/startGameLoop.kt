@@ -11,18 +11,19 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.World
+import kotlin.time.Clock
 
 private var gameLoopJob: Job? = null
 
 fun Application.startGameLoop() {
     gameLoopJob = launch {
         while (true) {
-            val start = System.currentTimeMillis()
+            val start = Clock.System.now().toEpochMilliseconds()
             World.mutex.withLock {
                 Weekend.tick()
                 World.tick()
             }
-            val elapsed = System.currentTimeMillis() - start
+            val elapsed = Clock.System.now().toEpochMilliseconds() - start
             delay((500L - elapsed).coerceAtLeast(0))
         }
     }

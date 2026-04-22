@@ -380,7 +380,7 @@
                     .catch(error => {
                         console.error('Error fetching car data:', error);
                     });
-            }, 500);
+            }, 100);
         }
 
         function startStatusPolling() {
@@ -434,12 +434,17 @@
                 return;
             }
 
-            const { phase, secondsTillStart, secondsTillEnd } = currentStatus;
+            const { phase, start, end, totalLaps, currentLap } = currentStatus;
+            const now = Date.now();
+            const secondsTillStart = start != null ? Math.max(0, Math.floor((Date.parse(start) - now) / 1000)) : null;
+            const secondsTillEnd = end != null ? Math.max(0, Math.floor((Date.parse(end) - now) / 1000)) : null;
 
             if (secondsTillStart !== null && secondsTillStart > 0) {
                 statusEl.textContent = `${phase} starts in ${formatTime(secondsTillStart)}`;
             } else if (secondsTillEnd !== null) {
                 statusEl.textContent = `${phase} — ${formatTime(secondsTillEnd)} remaining`;
+            } else if (phase === 'Race' && totalLaps != null && currentLap != null) {
+                statusEl.textContent = `Race — lap ${currentLap}/${totalLaps}`;
             } else if (phase === 'Race') {
                 statusEl.textContent = 'Race in progress';
             } else if (phase === 'Podium') {
@@ -479,7 +484,7 @@
                     }
 
                     lapsList.innerHTML = standings.map(entry => {
-                        const rank = entry.position != null ? entry.position : '-';
+                        const rank = entry.standing != null ? entry.standing : '-';
                         const time = entry.bestLapTimeMs != null ? (entry.bestLapTimeMs / 1000).toFixed(3) + 's' : '-';
                         return `<li style="cursor: pointer;" onclick="window.open('/lap-details.html?driver=${encodeURIComponent(entry.driverName)}', '_blank')">
                             <span class="rank">${rank}</span>
@@ -506,10 +511,10 @@
                     }
 
                     lapsList.innerHTML = standings.map(entry => {
-                        const podiumClass = entry.position <= 3 ? ` podium-${entry.position}` : '';
+                        const podiumClass = entry.standing <= 3 ? ` podium-${entry.standing}` : '';
                         const bestLap = entry.bestLapTimeMs != null ? (entry.bestLapTimeMs / 1000).toFixed(3) + 's' : '-';
                         return `<li class="${podiumClass}">
-                            <span class="rank">P${entry.position}</span>
+                            <span class="rank">P${entry.standing}</span>
                             <span class="driver-number">${entry.driverNumber}</span>
                             <span class="driver">${entry.driverName}</span>
                             <br><span class="laps">Best: ${bestLap}</span>

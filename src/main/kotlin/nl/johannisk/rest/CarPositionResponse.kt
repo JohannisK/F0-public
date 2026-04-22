@@ -1,4 +1,4 @@
-package nl.johannisk.game.presentation
+package nl.johannisk.rest
 
 import kotlinx.serialization.Serializable
 

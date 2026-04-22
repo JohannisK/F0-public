@@ -17,12 +17,22 @@ object Weekend {
         get() = phases[currentIndex]
 
     val fp1Start = Clock.System.now().plus(Duration.parse("10s"))
+    /*
     val fp1End = fp1Start + Duration.parse("30s")
     val fp2Start = fp1End + Duration.parse("10s")
     val fp2End = fp2Start + Duration.parse("30s")
     val qStart = fp2End + Duration.parse("10s")
     val qEnd = qStart + Duration.parse("30s")
     val raceStart = qEnd + Duration.parse("10s")
+    val laps = 2
+     */
+
+    val fp1End = fp1Start + Duration.parse("3m")
+    val fp2Start = fp1End + Duration.parse("10s")
+    val fp2End = fp2Start + Duration.parse("3m")
+    val qStart = fp2End + Duration.parse("1s")
+    val qEnd = qStart + Duration.parse("3m")
+    val raceStart = qEnd + Duration.parse("1s")
     val laps = 2
     val phases: List<Phase> = listOf(
         PreSeason(fp1Start),

@@ -41,7 +41,7 @@ fun Application.module() {
     restoreWeekendState()
     restoreWorldState()
     startPersistWorker()
-    val drivers = listOf(Jane)//, Joe, John, Max)
+    val drivers = listOf(Jane, Joe, John, Max)
     configureRouting(drivers)
     monitor.subscribe(ServerReady) {
         for (driver in drivers) {

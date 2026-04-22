@@ -1,10 +1,11 @@
 package nl.johannisk.game.weekend.phases
 
-import nl.johannisk.game.presentation.DriverStandingResponse
 import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.DriveStats
 import nl.johannisk.game.world.Driver
+import nl.johannisk.game.world.LapStats
 import nl.johannisk.game.world.World
+import nl.johannisk.rest.DriverStandingResponse
 import nl.johannisk.rest.StatusResponse
 import kotlin.math.min
 import kotlin.time.Clock
@@ -26,7 +27,7 @@ sealed interface Phase {
         World.driversInPit.clear()
         allDrivers.forEach {
             it.car.driveStats = DriveStats()
-            it.car.phase.bestLap = it.number.toLong()
+            it.car.lapStats = LapStats()
         }
         World.driversInPit.addAll(sorted(allDrivers))
     }
@@ -43,13 +44,15 @@ data class PreSeason(var fp1Start: Instant) : Phase {
     override val canRegister = true
     override val canModifyCar = true
     override val status: StatusResponse
-        get() = StatusResponse("Pre-Season", null, (fp1Start.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0))
+        get() = StatusResponse("Pre-Season", null, fp1Start, null, null)
     override val standings: List<DriverStandingResponse>
         get() = (World.driversOnTrack + World.driversInPit).map {
                 DriverStandingResponse(
                     null,
                     it.number,
                     it.name,
+                    it.car.livery1,
+                    it.car.livery2,
                     null,
                     0
                 )
@@ -69,7 +72,7 @@ data class FreePractise1(var fp1End: Instant) : Phase {
     override val canRegister = true
     override val canModifyCar = true
     override val status: StatusResponse
-        get() = StatusResponse("Free Practise 1", null, (fp1End.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0))
+        get() = StatusResponse("Free Practise 1", null, fp1End, null, null)
     override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
@@ -78,6 +81,8 @@ data class FreePractise1(var fp1End: Instant) : Phase {
                 index + 1,
                 driver.number,
                 driver.name,
+                driver.car.livery1,
+                driver.car.livery2,
                 driver.car.phase.bestLap,
                 driver.car.phase.lapCount
             )
@@ -98,7 +103,7 @@ data class FreePractise2(var fp2Start: Instant, var fp2End: Instant) : Phase {
     override val canRegister = true
     override val canModifyCar = true
     override val status: StatusResponse
-        get() = StatusResponse("Free Practise 2", (fp2Start.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0), (fp2End.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0))
+        get() = StatusResponse("Free Practise 2", fp2Start, fp2End, null, null)
     override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
@@ -107,6 +112,8 @@ data class FreePractise2(var fp2Start: Instant, var fp2End: Instant) : Phase {
                     index + 1,
                     driver.number,
                     driver.name,
+                    driver.car.livery1,
+                    driver.car.livery2,
                     driver.car.phase.bestLap,
                     driver.car.phase.lapCount
                 )
@@ -127,7 +134,7 @@ data class Qualifying(var qStart: Instant, var qEnd: Instant) : Phase {
     override val canRegister = false
     override val canModifyCar = false
     override val status: StatusResponse
-        get() = StatusResponse("Qualifying", (qStart.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0), (qEnd.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0))
+        get() = StatusResponse("Qualifying", qStart, qEnd, null, null)
     override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
@@ -136,6 +143,8 @@ data class Qualifying(var qStart: Instant, var qEnd: Instant) : Phase {
                     index + 1,
                     driver.number,
                     driver.name,
+                    driver.car.livery1,
+                    driver.car.livery2,
                     driver.car.phase.bestLap,
                     driver.car.phase.lapCount
                 )
@@ -156,7 +165,9 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
     override val canRegister = false
     override val canModifyCar = false
     override val status: StatusResponse
-        get() = StatusResponse("Race", (raceStart.epochSeconds - Clock.System.now().epochSeconds).coerceAtLeast(0), null)
+        get() = StatusResponse("Race", raceStart, null, laps,
+            World.drivers.maxOfOrNull { it.car.phase.lapCount }?.coerceAtMost(laps)?.or(0)
+        )
     override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(
@@ -169,6 +180,8 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
                     index + 1,
                     driver.number,
                     driver.name,
+                    driver.car.livery1,
+                    driver.car.livery2,
                     driver.car.phase.bestLap,
                     min(driver.car.phase.lapCount, ((Weekend.phases.find { it is Race }) as Race).laps)
                 )

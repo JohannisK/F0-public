@@ -5,13 +5,12 @@ import nl.johannisk.game.calculateSlipstream
 import nl.johannisk.game.determineOrder
 import nl.johannisk.game.drive
 import nl.johannisk.game.leavePit
-import nl.johannisk.game.presentation.CarPositionResponse
 import nl.johannisk.game.persistChannel
-import nl.johannisk.game.physics.CarPhysics
 import nl.johannisk.game.pollDrivers
 import nl.johannisk.game.snapshotTick
 import nl.johannisk.game.world.track.Track
 import nl.johannisk.game.weekend.Weekend
+import nl.johannisk.rest.CarPositionResponse
 
 object World {
 

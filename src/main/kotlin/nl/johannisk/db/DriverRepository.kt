@@ -127,7 +127,7 @@ object DriverRepository {
             lapStats = LapStats(
                 startTime = this[Cars.lapStartTime],
                 endTime = this[Cars.lapEndTime],
-                segmentSpeeds = decodeSegmentSpeeds(this[Cars.lapSegmentSpeeds]),
+                segmentSpeeds = decodeSegmentSpeeds(this[Cars.lapSegmentSpeeds]).toMutableMap(),
             ),
         )
         return Driver(

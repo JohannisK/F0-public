@@ -121,7 +121,7 @@ private fun Car.toSnapshot() = CarSnapshot(
     lapStats = LapStats(
         startTime = lapStats.startTime,
         endTime = lapStats.endTime,
-        segmentSpeeds = lapStats.segmentSpeeds.toMap()
+        segmentSpeeds = lapStats.segmentSpeeds.toMutableMap()
     )
 )
 

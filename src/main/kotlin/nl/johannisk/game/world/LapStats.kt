@@ -1,5 +1,5 @@
 package nl.johannisk.game.world
 
-class LapStats (val startTime: Long? = null,
+class LapStats (var startTime: Long? = null,
                 var endTime: Long? = null,
-                var segmentSpeeds: Map<Int, Double> = emptyMap())
+                var segmentSpeeds: MutableMap<Int, Double> = mutableMapOf())
