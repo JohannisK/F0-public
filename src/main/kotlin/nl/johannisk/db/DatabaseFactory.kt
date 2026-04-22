@@ -13,6 +13,6 @@ fun Application.configureDatabase() {
     Database.connect(url = url, driver = "org.postgresql.Driver", user = user, password = password)
 
     transaction {
-        SchemaUtils.create(Drivers, Cars, PhaseStatsTable)
+        SchemaUtils.create(Drivers, Cars, PhaseStatsTable, WeekendStateTable)
     }
 }

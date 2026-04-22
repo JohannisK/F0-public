@@ -10,7 +10,9 @@ class Car(
     var steering: Int,
     var driveStats: DriveStats,
     var weekendStats: WeekendStats,
-    var phaseStats: MutableMap<Int, PhaseStats> = mutableMapOf()) {
+    var phaseStats: MutableMap<Int, PhaseStats> = mutableMapOf(),
+    var lapStats: LapStats) {
+
     val previousPhase: PhaseStats
         get() {
             if(!phaseStats.containsKey(Weekend.currentIndex - 1)) {
@@ -25,6 +27,7 @@ class Car(
             }
             return phaseStats[Weekend.currentIndex]!!
         }
+    var distanceToCarInFront: Double? = null;
 
     fun positionOnLane0(): Double {
         val lane = driveStats.lane

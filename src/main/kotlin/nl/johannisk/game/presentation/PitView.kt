@@ -17,7 +17,7 @@ data class PitView(
                     lane = d.car.driveStats.lane,
                     position = d.car.driveStats.position,
                     positionInSegment = d.car.driveStats.positionInSegment,
-                    speed = d.car.driveStats.newspeed
+                    speed = d.car.driveStats.speed
                 )
             }
 

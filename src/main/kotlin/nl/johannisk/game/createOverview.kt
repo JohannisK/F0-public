@@ -27,7 +27,7 @@ fun createOverview(): Map<Int, Map<Int, Lane>> {
                 order = driver.order,
                 driverNumber = driver.number,
                 braking = stats.pedal < 0,
-                speed = stats.newspeed,
+                speed = stats.speed,
                 positionInSegment = stats.positionInSegment
             )
         )

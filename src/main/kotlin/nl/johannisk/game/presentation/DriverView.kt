@@ -32,7 +32,7 @@ data class DriverView(
                 driver.number,
                 stats.pedal,
                 stats.steer,
-                100.0,//stats.newspeed,
+                stats.speed,
                 stats.lane,
                 stats.crashed,
                 stats.positionInSegment,

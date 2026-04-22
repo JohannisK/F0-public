@@ -26,6 +26,7 @@ import nl.johannisk.dummydrivers.John
 import nl.johannisk.dummydrivers.Max
 import nl.johannisk.dummydrivers.PitAction
 import nl.johannisk.dummydrivers.PitView
+import nl.johannisk.game.restoreWeekendState
 import nl.johannisk.game.restoreWorldState
 import nl.johannisk.game.startGameLoop
 import nl.johannisk.game.startPersistWorker
@@ -37,9 +38,10 @@ fun main(args: Array<String>) {
 
 fun Application.module() {
     configureDatabase()
+    restoreWeekendState()
     restoreWorldState()
     startPersistWorker()
-    val drivers = listOf(Jane, Joe, John, Max)
+    val drivers = listOf(Jane)//, Joe, John, Max)
     configureRouting(drivers)
     monitor.subscribe(ServerReady) {
         for (driver in drivers) {

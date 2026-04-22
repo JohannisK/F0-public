@@ -1,12 +1,15 @@
 package nl.johannisk.game.world
 
 import kotlinx.coroutines.sync.Mutex
+import nl.johannisk.game.calculateSlipstream
 import nl.johannisk.game.determineOrder
+import nl.johannisk.game.drive
 import nl.johannisk.game.leavePit
 import nl.johannisk.game.presentation.CarPositionResponse
 import nl.johannisk.game.persistChannel
+import nl.johannisk.game.physics.CarPhysics
 import nl.johannisk.game.pollDrivers
-import nl.johannisk.game.snapshotDrivers
+import nl.johannisk.game.snapshotTick
 import nl.johannisk.game.world.track.Track
 import nl.johannisk.game.weekend.Weekend
 
@@ -22,19 +25,15 @@ object World {
         get() = (driversOnTrack + driversInPit).toList()
 
     suspend fun tick() {
-        //dummy driving
         if(Weekend.current.shouldUpdate) {
             determineOrder()
             pollDrivers()
             leavePit()
-            driversOnTrack.forEach {
-                it.car.driveStats.position += 40;
-                it.car.driveStats.position %= track.getLength(it.car.driveStats.lane)
-            }
+            calculateSlipstream()
+            drive()
         }
-        //dummy driving
 
-        persistChannel.trySend(snapshotDrivers())
+        persistChannel.trySend(snapshotTick())
     }
 
     fun getCars(): List<CarPositionResponse> {
@@ -45,7 +44,7 @@ object World {
             it.car.livery2,
             it.car.driveStats.lane,
             it.car.driveStats.position,
-            it.car.driveStats.newspeed
+            it.car.driveStats.speed
         ) }
     }
 }

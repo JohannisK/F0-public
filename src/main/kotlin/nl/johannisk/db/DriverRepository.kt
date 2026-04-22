@@ -5,6 +5,7 @@ import nl.johannisk.game.DriverSnapshot
 import nl.johannisk.game.world.Car
 import nl.johannisk.game.world.Driver
 import nl.johannisk.game.world.DriveStats
+import nl.johannisk.game.world.LapStats
 import nl.johannisk.game.world.PhaseStats
 import nl.johannisk.game.world.WeekendStats
 import org.jetbrains.exposed.sql.ResultRow
@@ -34,6 +35,7 @@ object DriverRepository {
                 Cars.upsert {
                     val d = s.car.driveStats
                     val w = s.car.weekendStats
+                    val l = s.car.lapStats
                     it[driverName] = s.name
                     it[livery1] = s.car.livery1
                     it[livery2] = s.car.livery2
@@ -44,10 +46,7 @@ object DriverRepository {
                     it[driveLane] = d.lane
                     it[drivePositionInSegment] = d.positionInSegment
                     it[drivePosition] = d.position
-                    it[driveOldspeed] = d.oldspeed
-                    it[driveNewspeed] = d.newspeed
-                    it[driveStartTime] = d.startTime
-                    it[driveEndTime] = d.endTime
+                    it[driveSpeed] = d.speed
                     it[driveCrashed] = d.crashed
                     it[driveInPit] = d.inPit
                     it[drivePedal] = d.pedal
@@ -56,6 +55,10 @@ object DriverRepository {
                     it[weekendMaxSpeed] = w.maxSpeed
                     it[weekendCrashCount] = w.crashCount
                     it[weekendLapCount] = w.lapCount
+                    it[weekendFastestLapSegmentSpeeds] = encodeSegmentSpeeds(w.fastestLapSegmentSpeeds)
+                    it[lapStartTime] = l.startTime
+                    it[lapEndTime] = l.endTime
+                    it[lapSegmentSpeeds] = encodeSegmentSpeeds(l.segmentSpeeds)
                 }
                 PhaseStatsTable.deleteWhere { driverName eq s.name }
                 s.car.phaseStats.forEach { (phaseName, p) ->
@@ -67,6 +70,7 @@ object DriverRepository {
                         it[maxSpeed] = p.maxSpeed
                         it[crashCount] = p.crashCount
                         it[lapCount] = p.lapCount
+                        it[fastestLapSegmentSpeeds] = encodeSegmentSpeeds(p.fastestLapSegmentSpeeds)
                     }
                 }
             }
@@ -91,6 +95,7 @@ object DriverRepository {
         maxSpeed = this[PhaseStatsTable.maxSpeed],
         crashCount = this[PhaseStatsTable.crashCount],
         lapCount = this[PhaseStatsTable.lapCount],
+        fastestLapSegmentSpeeds = decodeSegmentSpeeds(this[PhaseStatsTable.fastestLapSegmentSpeeds]),
     )
 
     private fun ResultRow.toDriver(phaseStats: MutableMap<Int, PhaseStats>): Driver {
@@ -105,10 +110,7 @@ object DriverRepository {
                 lane = this[Cars.driveLane],
                 positionInSegment = this[Cars.drivePositionInSegment],
                 position = this[Cars.drivePosition],
-                oldspeed = this[Cars.driveOldspeed],
-                newspeed = this[Cars.driveNewspeed],
-                startTime = this[Cars.driveStartTime],
-                endTime = this[Cars.driveEndTime],
+                speed = this[Cars.driveSpeed],
                 crashed = this[Cars.driveCrashed],
                 inPit = this[Cars.driveInPit],
                 pedal = this[Cars.drivePedal],
@@ -120,6 +122,12 @@ object DriverRepository {
                 maxSpeed = this[Cars.weekendMaxSpeed],
                 crashCount = this[Cars.weekendCrashCount],
                 lapCount = this[Cars.weekendLapCount],
+                fastestLapSegmentSpeeds = decodeSegmentSpeeds(this[Cars.weekendFastestLapSegmentSpeeds]),
+            ),
+            lapStats = LapStats(
+                startTime = this[Cars.lapStartTime],
+                endTime = this[Cars.lapEndTime],
+                segmentSpeeds = decodeSegmentSpeeds(this[Cars.lapSegmentSpeeds]),
             ),
         )
         return Driver(
@@ -133,5 +141,16 @@ object DriverRepository {
             order = this[Drivers.order],
             errorCount = this[Drivers.errorCount],
         )
+    }
+
+    private fun encodeSegmentSpeeds(map: Map<Int, Double>): String =
+        map.entries.joinToString(",") { "${it.key}:${it.value}" }
+
+    private fun decodeSegmentSpeeds(encoded: String): Map<Int, Double> {
+        if (encoded.isEmpty()) return emptyMap()
+        return encoded.split(",").associate {
+            val (k, v) = it.split(":")
+            k.toInt() to v.toDouble()
+        }
     }
 }

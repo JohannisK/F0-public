@@ -177,7 +177,7 @@ object DriverAI {
             for (offset in 0..20) {
                 val segmentLanes = driverView.segments[offset] ?: break
                 val laneData = segmentLanes[lane] ?: break
-                if (laneData.car != null) {
+                if (laneData.car.isNotEmpty()) {
                     break
                 }
                 emptySpaces++
@@ -209,7 +209,7 @@ object DriverAI {
         for (offset in 0..3) {
             val segmentLanes = driverView.segments[offset] ?: continue
             val laneData = segmentLanes[lane] ?: continue
-            if (laneData.car != null) return true
+            if (laneData.car.isNotEmpty()) return true
         }
         return false
     }

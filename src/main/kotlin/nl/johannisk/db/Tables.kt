@@ -29,10 +29,7 @@ object Cars : Table("cars") {
     val driveLane = integer("drive_lane")
     val drivePositionInSegment = double("drive_position_in_segment")
     val drivePosition = double("drive_position")
-    val driveOldspeed = double("drive_oldspeed")
-    val driveNewspeed = double("drive_newspeed")
-    val driveStartTime = long("drive_start_time").nullable()
-    val driveEndTime = long("drive_end_time").nullable()
+    val driveSpeed = double("drive_speed")
     val driveCrashed = bool("drive_crashed")
     val driveInPit = bool("drive_in_pit")
     val drivePedal = integer("drive_pedal")
@@ -42,8 +39,29 @@ object Cars : Table("cars") {
     val weekendMaxSpeed = double("weekend_max_speed")
     val weekendCrashCount = integer("weekend_crash_count")
     val weekendLapCount = integer("weekend_lap_count")
+    val weekendFastestLapSegmentSpeeds = text("weekend_fastest_lap_segment_speeds")
+
+    val lapStartTime = long("lap_start_time").nullable()
+    val lapEndTime = long("lap_end_time").nullable()
+    val lapSegmentSpeeds = text("lap_segment_speeds")
 
     override val primaryKey = PrimaryKey(driverName)
+}
+
+object WeekendStateTable : Table("weekend_state") {
+    val id = integer("id")
+    val currentIndex = integer("current_index")
+    val fp1Start = long("fp1_start")
+    val fp1End = long("fp1_end")
+    val fp2Start = long("fp2_start")
+    val fp2End = long("fp2_end")
+    val qStart = long("q_start")
+    val qEnd = long("q_end")
+    val raceStart = long("race_start")
+    val laps = integer("laps")
+    val firstFinish = long("first_finish").nullable()
+
+    override val primaryKey = PrimaryKey(id)
 }
 
 object PhaseStatsTable : Table("phase_stats") {
@@ -55,6 +73,7 @@ object PhaseStatsTable : Table("phase_stats") {
     val maxSpeed = double("max_speed")
     val crashCount = integer("crash_count")
     val lapCount = integer("lap_count")
+    val fastestLapSegmentSpeeds = text("fastest_lap_segment_speeds")
 
     override val primaryKey = PrimaryKey(driverName, phase)
 }

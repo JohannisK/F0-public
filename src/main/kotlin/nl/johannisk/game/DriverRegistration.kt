@@ -5,6 +5,7 @@ import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.Car
 import nl.johannisk.game.world.DriveStats
 import nl.johannisk.game.world.Driver
+import nl.johannisk.game.world.LapStats
 import nl.johannisk.game.world.WeekendStats
 import nl.johannisk.game.world.World
 import nl.johannisk.rest.DriverRequest
@@ -75,8 +76,8 @@ internal fun registerNewDriver(driverRequest: DriverRequest, sourceAddress: Stri
             driverRequest.breaks,
             driverRequest.steering,
             DriveStats(),
-            WeekendStats()
-
+            WeekendStats(),
+            lapStats = LapStats()
         )
         val newDriver = Driver(
             driverRequest.driverNumber,
