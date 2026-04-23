@@ -107,9 +107,10 @@ object DriverAI {
                 theoreticalMax * physics.safetyFactor
             }
 
-            // Check for cars ahead
-            if (laneSegment.car.isNotEmpty() && offset < 5) {
-                val carSpeed = laneSegment.car.minOfOrNull { it.speed }!!
+            // Check for cars ahead on our lane at this offset (segment-sized buckets).
+            val carsHere = carsAt(driverView, currentLane, actualOffset)
+            if (carsHere.isNotEmpty() && offset < 5) {
+                val carSpeed = carsHere.minOf { it.speed }
                 if (carSpeed < maxSegmentSpeed) {
                     segmentTargetSpeeds[offset] = carSpeed * 0.9
                     continue
@@ -176,8 +177,8 @@ object DriverAI {
             var emptySpaces = 0
             for (offset in 0..20) {
                 val segmentLanes = driverView.segments[offset] ?: break
-                val laneData = segmentLanes[lane] ?: break
-                if (laneData.car.isNotEmpty()) {
+                segmentLanes[lane] ?: break
+                if (carsAt(driverView, lane, offset).isNotEmpty()) {
                     break
                 }
                 emptySpaces++
@@ -206,13 +207,16 @@ object DriverAI {
      * Check if there's a car in the specified lane in the next few segments
      */
     private fun hasCarInLane(driverView: DriverView, lane: Int): Boolean {
-        for (offset in 0..3) {
-            val segmentLanes = driverView.segments[offset] ?: continue
-            val laneData = segmentLanes[lane] ?: continue
-            if (laneData.car.isNotEmpty()) return true
+        return driverView.cars.any { c ->
+            c.lane == lane && c.distance >= 0.0 && (c.distance / 10.0).toInt() in 0..3
         }
-        return false
     }
+
+    /** Cars on `lane` whose segment bucket (10m-wide) equals `offset` ahead of us. */
+    private fun carsAt(driverView: DriverView, lane: Int, offset: Int): List<CarInView> =
+        driverView.cars.filter { c ->
+            c.lane == lane && c.distance >= 0.0 && (c.distance / 10.0).toInt() == offset
+        }
 
     /**
      * Choose pedal position based on current and target speed

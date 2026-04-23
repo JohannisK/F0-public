@@ -106,9 +106,10 @@ object DriverAIBack {
                 theoreticalMax * physics.safetyFactor
             }
 
-            // Check for cars ahead
-            if (laneSegment.car.isNotEmpty() && offset < 5) {
-                val carSpeed = laneSegment.car.minOfOrNull { it.speed }!!
+            // Check for cars ahead on our lane at this offset (segment-sized buckets).
+            val carsHere = carsAt(driverView, currentLane, offset)
+            if (carsHere.isNotEmpty() && offset < 5) {
+                val carSpeed = carsHere.minOf { it.speed }
                 if (carSpeed < maxSegmentSpeed) {
                     segmentTargetSpeeds[offset] = carSpeed * 0.9
                     continue
@@ -169,16 +170,8 @@ object DriverAIBack {
     private fun calculateOptimalLane(driverView: DriverView): Int {
         val currentLane = driverView.lane
 
-        // Check for cars in current lane ahead
-        var carAheadInCurrentLane = false
-        for (offset in 0..5) {
-            val segmentLanes = driverView.segments[offset] ?: continue
-            val laneData = segmentLanes[currentLane] ?: continue
-            if (laneData.car != null) {
-                carAheadInCurrentLane = true
-                break
-            }
-        }
+        // Check for cars in current lane ahead (within the first 5 segment buckets).
+        val carAheadInCurrentLane = hasCarInRange(driverView, currentLane, 0..5)
 
         // If there's a car ahead, try to find a clear lane
         if (carAheadInCurrentLane) {
@@ -186,18 +179,7 @@ object DriverAIBack {
             for (laneDelta in listOf(-1, 1)) {
                 val checkLane = currentLane + laneDelta
                 if (checkLane < -2 || checkLane > 2) continue
-
-                var clearPath = true
-                for (offset in 0..5) {
-                    val segmentLanes = driverView.segments[offset] ?: continue
-                    val laneData = segmentLanes[checkLane] ?: continue
-                    if (laneData.car != null) {
-                        clearPath = false
-                        break
-                    }
-                }
-
-                if (clearPath) {
+                if (!hasCarInRange(driverView, checkLane, 0..5)) {
                     return checkLane
                 }
             }
@@ -214,14 +196,19 @@ object DriverAIBack {
     /**
      * Check if there's a car in the specified lane in the next few segments
      */
-    private fun hasCarInLane(driverView: DriverView, lane: Int): Boolean {
-        for (offset in 0..3) {
-            val segmentLanes = driverView.segments[offset] ?: continue
-            val laneData = segmentLanes[lane] ?: continue
-            if (laneData.car != null) return true
+    private fun hasCarInLane(driverView: DriverView, lane: Int): Boolean =
+        hasCarInRange(driverView, lane, 0..3)
+
+    private fun hasCarInRange(driverView: DriverView, lane: Int, offsets: IntRange): Boolean =
+        driverView.cars.any { c ->
+            c.lane == lane && c.distance >= 0.0 && (c.distance / 10.0).toInt() in offsets
         }
-        return false
-    }
+
+    /** Cars on `lane` whose segment bucket (10m-wide) equals `offset` ahead of us. */
+    private fun carsAt(driverView: DriverView, lane: Int, offset: Int): List<CarInView> =
+        driverView.cars.filter { c ->
+            c.lane == lane && c.distance >= 0.0 && (c.distance / 10.0).toInt() == offset
+        }
 
     /**
      * Choose pedal position based on current and target speed

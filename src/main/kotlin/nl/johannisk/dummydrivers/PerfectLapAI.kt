@@ -179,11 +179,14 @@ object PerfectLapAI {
 
     private fun pickLane(view: DriverView): Int {
         val candidates = listOf(-1, 0, 1)
+        // "Distance" here is measured in segments to the next car ahead on each lane
+        // (MAX_VALUE when nothing is ahead within the view's horizon). Higher is better.
+        val horizon = LOOKAHEAD_SEGMENTS * SEGMENT_LENGTH
         val distances = candidates.associateWith { lane ->
-            (0..LOOKAHEAD_SEGMENTS).firstOrNull { offset ->
-                val laneData = view.segments[offset]?.get(lane)
-                laneData != null && laneData.car.isNotEmpty()
-            } ?: Int.MAX_VALUE
+            view.cars
+                .filter { it.lane == lane && it.distance > 0.0 && it.distance <= horizon }
+                .minOfOrNull { (it.distance / SEGMENT_LENGTH).toInt() }
+                ?: Int.MAX_VALUE
         }
         val max = distances.values.max()
         val current = view.lane

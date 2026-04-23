@@ -14,8 +14,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
-import nl.johannisk.game.views.DriverView
-import nl.johannisk.game.views.PitView
+import nl.johannisk.game.presentation.DriverView
+import nl.johannisk.game.presentation.PitView
 import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.Driver
 import nl.johannisk.game.world.World

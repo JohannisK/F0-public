@@ -1,4 +1,4 @@
-package nl.johannisk.game.views
+package nl.johannisk.game.presentation
 
 import kotlinx.serialization.Serializable
 import nl.johannisk.game.world.World
@@ -13,10 +13,8 @@ data class PitView(
             val carsOnTrack = World.driversOnTrack.map { d ->
                 CarOnTrack(
                     driverNumber = d.number,
-                    segment = d.car.driveStats.segment,
                     lane = d.car.driveStats.lane,
                     position = d.car.driveStats.position,
-                    positionInSegment = d.car.driveStats.positionInSegment,
                     speed = d.car.driveStats.speed
                 )
             }
@@ -39,9 +37,7 @@ data class PitView(
 @Serializable
 data class CarOnTrack(
     val driverNumber: Int,
-    val segment: Int,
     val lane: Int,
-    val positionInSegment: Double,
     val position: Double,
     val speed: Double
 )
