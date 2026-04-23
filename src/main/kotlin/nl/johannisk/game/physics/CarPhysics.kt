@@ -19,25 +19,25 @@ class CarPhysics(private val car: Car) {
         private const val DRAG_AREA = 1.0
         private const val TICK_SECONDS = 0.5
 
-        private const val ENGINE_POWER_MIN = 250_000.0
-        private const val ENGINE_POWER_MAX = 650_000.0
-        private const val BRAKE_FRICTION_MIN = 0.9
-        private const val BRAKE_FRICTION_MAX = 2.0
-        private const val LATERAL_FRICTION_MIN = 0.9
-        private const val LATERAL_FRICTION_MAX = 2.0
+        const val ENGINE_POWER_MIN = 550_000.0
+        const val ENGINE_POWER_MAX = 850_000.0
+        const val BRAKE_FRICTION_MIN = 1.2
+        const val BRAKE_FRICTION_MAX = 2.2
+        const val LATERAL_FRICTION_MIN = 1.4
+        const val LATERAL_FRICTION_MAX = 1.7
 
         private const val SLIPSTREAM_MIN_DISTANCE = 10.0
         private const val SLIPSTREAM_MAX_DISTANCE = 50.0
         private const val SLIPSTREAM_DRAG_REDUCTION = 0.25
 
         private const val MIN_VELOCITY_FOR_POWER = 5.0
-        private const val STRAIGHT_RADIUS = 500.0
 
         private const val GRAVEL_MAX_SPEED_KMH = 30.0
         private const val GRAVEL_EXTRA_DECEL_MS2 = 30.0
 
-        // Downforce: extra normal force (N) added per m/s of speed. Grows linearly with v.
-        private const val DOWNFORCE_COEFFICIENT = 100.0
+        // Downforce: 0.5 · ρ · C_L · A. Normal-force contribution grows with v² (N per (m/s)²).
+        // ≈ 0.5 · 1.225 · 3.0 → ~1.8 for a high-downforce F1 setup.
+        private const val DOWNFORCE_COEFFICIENT = 1.8
 
         private fun investmentFactor(investment: Int): Double =
             log2(investment + 1.0) / log2(11.0)
@@ -57,7 +57,7 @@ class CarPhysics(private val car: Car) {
         val effectiveDragArea = DRAG_AREA * (1.0 - SLIPSTREAM_DRAG_REDUCTION * s)
         val fDrag = 0.5 * AIR_DENSITY * effectiveDragArea * v * v
 
-        val normalForce = MASS * G + DOWNFORCE_COEFFICIENT * v
+        val normalForce = MASS * G + DOWNFORCE_COEFFICIENT * v * v
         val fNet = when {
             pedal > 0 -> {
                 val throttle = pedal / 5.0
@@ -94,12 +94,13 @@ class CarPhysics(private val car: Car) {
     }
 
     fun cornerMaxSpeed(radius: Double): Double {
-        //if (abs(radius) >= STRAIGHT_RADIUS) return Double.POSITIVE_INFINITY
-        // v² ≤ r · μ · (g + α·v/m)  →  v² − (r·μ·α/m)·v − r·μ·g ≤ 0
+        // v²/r ≤ μ · (g + β·v²/m)  →  v² · (m − r·μ·β) ≤ r·μ·m·g
+        // If (m − r·μ·β) ≤ 0, downforce alone provides enough grip at any speed
+        // (drag/power ends up being the real limit).
         val absRadius = abs(radius)
-        val b = lateralFriction * DOWNFORCE_COEFFICIENT * absRadius / MASS
-        val c = lateralFriction * G * absRadius
-        val vMaxMs = (b + sqrt(b * b + 4.0 * c)) / 2.0
+        val denom = MASS - absRadius * lateralFriction * DOWNFORCE_COEFFICIENT
+        if (denom <= 0.0) return Double.POSITIVE_INFINITY
+        val vMaxMs = sqrt(absRadius * lateralFriction * MASS * G / denom)
         return vMaxMs * 3.6
     }
 

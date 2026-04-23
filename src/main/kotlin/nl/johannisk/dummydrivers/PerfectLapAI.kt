@@ -1,5 +1,6 @@
 package nl.johannisk.dummydrivers
 
+import nl.johannisk.game.physics.CarPhysics
 import kotlin.math.abs
 import kotlin.math.log2
 import kotlin.math.sqrt
@@ -24,7 +25,7 @@ object PerfectLapAI {
     private const val AIR_DENSITY = 1.225
     private const val DRAG_AREA = 1.0
     private const val MASS = 740.0
-    private const val DOWNFORCE_COEFFICIENT = 100.0
+    private const val DOWNFORCE_COEFFICIENT = 1.8
     private const val STRAIGHT_RADIUS = 500.0
     private const val SEGMENT_LENGTH = 10.0
     private const val TICK_SECONDS = 0.5
@@ -34,12 +35,12 @@ object PerfectLapAI {
     private const val LOOKAHEAD_SEGMENTS = 20
     private val PEDAL_OPTIONS = (-5..5).toList()
 
-    private const val ENGINE_POWER_MIN = 250_000.0
-    private const val ENGINE_POWER_MAX = 650_000.0
-    private const val BRAKE_FRICTION_MIN = 0.9
-    private const val BRAKE_FRICTION_MAX = 2.0
-    private const val LATERAL_FRICTION_MIN = 0.9
-    private const val LATERAL_FRICTION_MAX = 2.0
+    private const val ENGINE_POWER_MIN = CarPhysics.ENGINE_POWER_MIN
+    private const val ENGINE_POWER_MAX = CarPhysics.ENGINE_POWER_MAX
+    private const val BRAKE_FRICTION_MIN = CarPhysics.BRAKE_FRICTION_MIN
+    private const val BRAKE_FRICTION_MAX = CarPhysics.BRAKE_FRICTION_MAX
+    private const val LATERAL_FRICTION_MIN = CarPhysics.LATERAL_FRICTION_MIN
+    private const val LATERAL_FRICTION_MAX = CarPhysics.LATERAL_FRICTION_MAX
 
     fun drive(view: DriverView, engine: Int, breaks: Int, steering: Int): DriverAction {
         val ctx = PhysicsCtx(
@@ -154,7 +155,7 @@ object PerfectLapAI {
 
     private fun computeNewSpeed(v: Double, pedal: Int, ctx: PhysicsCtx): Double {
         val fDrag = 0.5 * AIR_DENSITY * DRAG_AREA * v * v
-        val normalForce = MASS * G + DOWNFORCE_COEFFICIENT * v
+        val normalForce = MASS * G + DOWNFORCE_COEFFICIENT * v * v
         val fNet = when {
             pedal > 0 -> {
                 val throttle = pedal / 5.0
@@ -188,9 +189,9 @@ object PerfectLapAI {
     private fun cornerMaxSpeedMs(radius: Double, muLat: Double): Double {
         val r = abs(radius)
         if (r >= STRAIGHT_RADIUS) return Double.MAX_VALUE
-        val b = muLat * DOWNFORCE_COEFFICIENT * r / MASS
-        val c = muLat * G * r
-        return (b + sqrt(b * b + 4.0 * c)) / 2.0
+        val denom = MASS - r * muLat * DOWNFORCE_COEFFICIENT
+        if (denom <= 0.0) return Double.MAX_VALUE
+        return sqrt(r * muLat * MASS * G / denom)
     }
 
     private fun invFactor(investment: Int): Double = log2(investment + 1.0) / log2(11.0)

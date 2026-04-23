@@ -8,6 +8,7 @@ import nl.johannisk.game.world.LapStats
 import nl.johannisk.game.world.World.driversInPit
 import nl.johannisk.game.world.World.driversOnTrack
 import nl.johannisk.game.world.World.track
+import kotlin.math.max
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -84,9 +85,7 @@ fun drive() {
                         if (Weekend.current.collisions) {
                             println("${driver.name} crashed into ${other.name} of segment ${enteredSegment.segmentId} with radius ${enteredSegment.radius}")
                             driver.car.driveStats.crashed = true
-                            //println("Car in segment ${driver.car.driveStats.segment} lane ${driver.car.driveStats.lane} crashed")
                             crash(driver, id)
-                            //println("put in segment ${driver.car.driveStats.segment} lane ${driver.car.driveStats.lane}")
                             break
                         }
                     }
@@ -96,9 +95,7 @@ fun drive() {
                     if (entrySpeed > cornerMaxSpeed) {
                         println("${driver.name} crashed in corner of segment ${enteredSegment.segmentId} with radius ${enteredSegment.radius}. MaxSpeed was $cornerMaxSpeed, was doing $entrySpeed")
                         driver.car.driveStats.crashed = true
-                        //println("Car in segment ${driver.car.driveStats.segment} lane ${driver.car.driveStats.lane} crashed")
                         crash(driver, id)
-                        //println("put in segment ${driver.car.driveStats.segment} lane ${driver.car.driveStats.lane}")
                         break
                     }
 
@@ -131,6 +128,8 @@ fun drive() {
 
                     // 4. record the entry speed
                     driver.car.lapStats.segmentSpeeds[id] = entrySpeed
+                    driver.car.phase.maxSpeed = max(driver.car.phase.maxSpeed, entrySpeed)
+                    driver.car.weekendStats.maxSpeed = max(driver.car.weekendStats.maxSpeed, entrySpeed)
                 }
             }
         }
@@ -140,6 +139,9 @@ fun drive() {
 }
 
 fun crash(driver: Driver, id: Int) {
+    driver.car.phase.crashCount++
+    driver.car.weekendStats.crashCount++
+
     val currentLane = driver.car.driveStats.lane
     val preferredLane = when (currentLane) {
         -1 -> -2

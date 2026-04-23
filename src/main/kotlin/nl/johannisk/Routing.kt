@@ -15,6 +15,7 @@ import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.World
 import nl.johannisk.rest.DriverRequest
 import nl.johannisk.rest.ValidationResult
+import nl.johannisk.rest.createPodium
 
 fun Application.configureRouting() {
     install(ContentNegotiation) {
@@ -56,10 +57,10 @@ fun Application.configureRouting() {
             call.respond(Weekend.current.status)
         }
 
-        /*get("/api/podium") {
-            //call.respond(PodiumStatsService.compute())
+        get("/api/podium") {
+            call.respond(createPodium())
         }
-*/
+
         get("/api/fastestLaps/{driver}") {
             val driver = call.parameters["driver"]
             if (driver.isNullOrBlank()) {

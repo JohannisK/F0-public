@@ -3,6 +3,7 @@ package nl.johannisk.game.weekend
 import nl.johannisk.game.weekend.phases.FreePractise1
 import nl.johannisk.game.weekend.phases.FreePractise2
 import nl.johannisk.game.weekend.phases.Phase
+import nl.johannisk.game.weekend.phases.Podium
 import nl.johannisk.game.weekend.phases.PreSeason
 import nl.johannisk.game.weekend.phases.Qualifying
 import nl.johannisk.game.weekend.phases.Race
@@ -39,7 +40,8 @@ object Weekend {
         FreePractise1(fp1End),
         FreePractise2(fp2Start, fp2End),
         Qualifying(qStart, qEnd),
-        Race(raceStart, laps)
+        Race(raceStart, laps),
+        Podium(),
     )
 
     fun tick() {

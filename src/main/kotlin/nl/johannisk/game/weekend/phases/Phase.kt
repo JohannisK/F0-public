@@ -14,6 +14,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 sealed interface Phase {
+    val key: String
     val isFinished: Boolean
     val collisions: Boolean
     val canPit: Boolean
@@ -38,6 +39,7 @@ sealed interface Phase {
 }
 
 data class PreSeason(var fp1Start: Instant) : Phase {
+    override val key = "PRESEASON"
     override val isFinished: Boolean
         get() = Clock.System.now() > fp1Start
     override val collisions = false
@@ -66,6 +68,7 @@ data class PreSeason(var fp1Start: Instant) : Phase {
 }
 
 data class FreePractise1(var fp1End: Instant) : Phase {
+    override val key = "FP1"
     override val isFinished: Boolean
         get() = Clock.System.now() > fp1End
                 override val collisions = false
@@ -96,6 +99,7 @@ data class FreePractise1(var fp1End: Instant) : Phase {
 }
 
 data class FreePractise2(var fp2Start: Instant, var fp2End: Instant) : Phase {
+    override val key = "FP2"
     override val isFinished: Boolean
         get() = Clock.System.now() > fp2End
     override val collisions = true
@@ -127,6 +131,7 @@ data class FreePractise2(var fp2Start: Instant, var fp2End: Instant) : Phase {
 }
 
 data class Qualifying(var qStart: Instant, var qEnd: Instant) : Phase {
+    override val key = "Q"
     override val isFinished: Boolean
         get() = Clock.System.now() > qEnd
     override val collisions = true
@@ -158,6 +163,7 @@ data class Qualifying(var qStart: Instant, var qEnd: Instant) : Phase {
 }
 
 data class Race(var raceStart: Instant, var laps: Int) : Phase {
+    override val key = "R"
     override val isFinished: Boolean
         get() = isRaceDone()
     override val collisions = true
@@ -225,6 +231,7 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
 }
 
 class Podium() : Phase {
+    override val key = "P"
     override val isFinished: Boolean
         get() = false
     override val collisions = false
@@ -235,8 +242,17 @@ class Podium() : Phase {
     override val canModifyCar = false
     override val status: StatusResponse
         get() = StatusResponse("Podium", null, null, null, null)
+
+    private var frozenStandings: List<DriverStandingResponse> = emptyList()
+
     override val standings: List<DriverStandingResponse>
-        get() = emptyList()
+        get() = frozenStandings
+
+    override fun initPhase() {
+        // Snapshot the final race standings the moment the podium phase begins.
+        // After this point, nothing the race or world does can change what we expose.
+        frozenStandings = Weekend.previous.standings.toList()
+    }
 
     override fun sorted(allDrivers: List<Driver>): Collection<Driver> {
         return allDrivers
