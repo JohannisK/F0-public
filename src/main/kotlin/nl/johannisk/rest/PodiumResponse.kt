@@ -85,10 +85,10 @@ fun createPodium(): PodiumResponse {
         .mapIndexedNotNull { index, standing ->
             val driver = drivers.firstOrNull { it.name == standing.driverName } ?: return@mapIndexedNotNull null
             val perPhaseBest = driver.car.phaseStats
-                .mapNotNull { (key, stats) -> stats.bestLap?.let { Weekend.phases[key].status.phase to it } }
+                .mapNotNull { (idx, stats) -> stats.bestLap?.let { Weekend.phases[idx].key to it } }
                 .toMap()
             val perPhaseLaps = driver.car.phaseStats
-                .entries.associate { (key, stats) -> Weekend.phases[key].status.phase to stats.lapCount }
+                .entries.associate { (idx, stats) -> Weekend.phases[idx].key to stats.lapCount }
             DriverPodiumEntry(
                 position = standing.standing ?: (index + 1),
                 driverNumber = standing.driverNumber,
@@ -108,12 +108,12 @@ fun createPodium(): PodiumResponse {
 
     val bestLapMention = drivers
         .flatMap { d ->
-            d.car.phaseStats.mapNotNull { (key, stats) ->
-                stats.bestLap?.let { Triple(d, Weekend.phases[key].status.phase, it) }
+            d.car.phaseStats.mapNotNull { (idx, stats) ->
+                stats.bestLap?.let { Triple(d, Weekend.phases[idx].key, it) }
             }
         }
         .minByOrNull { it.third }
-        ?.let { (d, phase, lapMs) -> BestLapMention(d.name, d.number, phase, lapMs) }
+        ?.let { (d, phaseKey, lapMs) -> BestLapMention(d.name, d.number, phaseKey, lapMs) }
 
 
     val mostCrashesMention = drivers

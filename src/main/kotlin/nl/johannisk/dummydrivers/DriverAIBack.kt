@@ -58,7 +58,7 @@ object DriverAIBack {
         val pedal = chooseOptimalPedal(driverView.speed, targetSpeed)
         val steer = toTargetLane(driverView.lane, targetLane)
 
-        println("$driverName - Speed: ${currentSpeed.toInt()} km/h, Target: ${targetSpeed.toInt()} km/h, Pedal: $pedal, Ahead: $segmentsNextTick")
+        //println("$driverName - Speed: ${currentSpeed.toInt()} km/h, Target: ${targetSpeed.toInt()} km/h, Pedal: $pedal, Ahead: $segmentsNextTick")
 
         return DriverAction(pedal, steer, false)
     }

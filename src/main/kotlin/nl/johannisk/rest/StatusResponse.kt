@@ -5,7 +5,7 @@ import kotlin.time.Instant
 
 @Serializable
 data class StatusResponse(
-    val phase: String,
+    val key: String,
     val start: Instant?,
     val end: Instant?,
     val totalLaps: Int?,

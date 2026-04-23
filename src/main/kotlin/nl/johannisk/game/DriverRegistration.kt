@@ -99,7 +99,6 @@ internal fun resolveHostIps(hostUrl: String): List<String> {
     val hostname = runCatching { URI(hostUrl).host }.getOrNull() ?: hostUrl
     return try {
         val ips = InetAddress.getAllByName(hostname).map { it.hostAddress }
-        log.info("DNS lookup for host '{}' resolved to: {}", hostname, ips.joinToString(", "))
         ips
     } catch (e: UnknownHostException) {
         log.warn("DNS lookup failed for host '{}': {}", hostname, e.message)

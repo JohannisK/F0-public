@@ -30,7 +30,7 @@ object PerfectLapAI {
     private const val SEGMENT_LENGTH = 10.0
     private const val TICK_SECONDS = 0.5
     private const val MIN_VELOCITY_FOR_POWER = 5.0
-    private const val CORNER_SAFETY_FACTOR = .99
+    private const val CORNER_SAFETY_FACTOR = .98
     private const val SEARCH_DEPTH = 3
     private const val LOOKAHEAD_SEGMENTS = 20
     private val PEDAL_OPTIONS = (-5..5).toList()

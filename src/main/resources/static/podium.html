@@ -245,6 +245,16 @@
     </div>
 
     <script>
+        const PHASE_LABELS = {
+            PRESEASON: 'Pre-Season',
+            FP1: 'Free Practise 1',
+            FP2: 'Free Practise 2',
+            Q: 'Qualifying',
+            R: 'Race',
+            P: 'Podium',
+        };
+        const phaseLabel = (key) => PHASE_LABELS[key] || key;
+
         function formatLapTime(ms) {
             if (ms == null) return '—';
             const minutes = Math.floor(ms / 60000);
@@ -304,7 +314,7 @@
                     <div class="mention-card">
                         <div class="mention-label">🏎️ Best Lap of the Weekend</div>
                         <div class="mention-driver">${escapeHtml(m.bestLap.driverName)} <span class="num">#${escapeHtml(m.bestLap.driverNumber)}</span></div>
-                        <div class="mention-value">${formatLapTime(m.bestLap.lapTimeMs)} &mdash; ${escapeHtml(m.bestLap.phase)}</div>
+                        <div class="mention-value">${formatLapTime(m.bestLap.lapTimeMs)} &mdash; ${escapeHtml(phaseLabel(m.bestLap.phase))}</div>
                     </div>
                 `);
             }
@@ -320,9 +330,9 @@
             if (m.cleanestDriver) {
                 cards.push(`
                     <div class="mention-card">
-                        <div class="mention-label">🧼 Cleanest Driver (No Crashes)</div>
+                        <div class="mention-label">🧼 Cleanest Driver (Least Crashes)</div>
                         <div class="mention-driver">${escapeHtml(m.cleanestDriver.driverName)} <span class="num">#${escapeHtml(m.cleanestDriver.driverNumber)}</span></div>
-                        <div class="mention-value">Finished P${escapeHtml(m.cleanestDriver.position)}</div>
+                        <div class="mention-value">${escapeHtml(m.cleanestDriver.crashes)} crash${m.cleanestDriver.crashes === 1 ? '' : 'es'}</div>
                     </div>
                 `);
             }

@@ -48,7 +48,7 @@ data class PreSeason(var fp1Start: Instant) : Phase {
     override val canRegister = true
     override val canModifyCar = true
     override val status: StatusResponse
-        get() = StatusResponse("Pre-Season", null, fp1Start, null, null)
+        get() = StatusResponse(key, null, fp1Start, null, null)
     override val standings: List<DriverStandingResponse>
         get() = (World.driversOnTrack + World.driversInPit).map {
                 DriverStandingResponse(
@@ -77,7 +77,7 @@ data class FreePractise1(var fp1End: Instant) : Phase {
     override val canRegister = true
     override val canModifyCar = true
     override val status: StatusResponse
-        get() = StatusResponse("Free Practise 1", null, fp1End, null, null)
+        get() = StatusResponse(key, null, fp1End, null, null)
     override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
@@ -109,7 +109,7 @@ data class FreePractise2(var fp2Start: Instant, var fp2End: Instant) : Phase {
     override val canRegister = true
     override val canModifyCar = true
     override val status: StatusResponse
-        get() = StatusResponse("Free Practise 2", fp2Start, fp2End, null, null)
+        get() = StatusResponse(key, fp2Start, fp2End, null, null)
     override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
@@ -141,7 +141,7 @@ data class Qualifying(var qStart: Instant, var qEnd: Instant) : Phase {
     override val canRegister = false
     override val canModifyCar = false
     override val status: StatusResponse
-        get() = StatusResponse("Qualifying", qStart, qEnd, null, null)
+        get() = StatusResponse(key, qStart, qEnd, null, null)
     override val standings: List<DriverStandingResponse>
         get() = World.drivers
             .sortedWith(compareBy(nullsLast()) { it.car.phase.bestLap })
@@ -173,7 +173,7 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
     override val canRegister = false
     override val canModifyCar = false
     override val status: StatusResponse
-        get() = StatusResponse("Race", raceStart, null, laps,
+        get() = StatusResponse(key, raceStart, null, laps,
             World.drivers.maxOfOrNull { it.car.phase.lapCount + 1 }?.coerceAtMost(laps)?.or(1)
         )
     override val standings: List<DriverStandingResponse>
@@ -241,7 +241,7 @@ class Podium() : Phase {
     override val canRegister = false
     override val canModifyCar = false
     override val status: StatusResponse
-        get() = StatusResponse("Podium", null, null, null, null)
+        get() = StatusResponse(key, null, null, null, null)
 
     private var frozenStandings: List<DriverStandingResponse> = emptyList()
 

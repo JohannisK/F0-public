@@ -380,7 +380,7 @@
                     .catch(error => {
                         console.error('Error fetching car data:', error);
                     });
-            }, 100);
+            }, 250);
         }
 
         function startStatusPolling() {
@@ -404,9 +404,19 @@
                 });
         }
 
+        const PHASE_LABELS = {
+            PRESEASON: 'Pre-Season',
+            FP1: 'Free Practise 1',
+            FP2: 'Free Practise 2',
+            Q: 'Qualifying',
+            R: 'Race',
+            P: 'Podium',
+        };
+        const phaseLabel = (key) => PHASE_LABELS[key] || key;
+
         function maybeRedirectToPodium() {
             if (podiumRedirectScheduled) return;
-            if (!currentStatus || currentStatus.phase !== 'Podium') return;
+            if (!currentStatus || currentStatus.key !== 'P') return;
             podiumRedirectScheduled = true;
             const statusEl = document.getElementById('status');
             let remaining = 5;
@@ -423,8 +433,8 @@
         }
 
         function updateTitle() {
-            const phase = currentStatus ? currentStatus.phase : 'Track Viewer';
-            document.getElementById('pageTitle').textContent = 'Circuit Zandvoort - ' + phase;
+            const label = currentStatus ? phaseLabel(currentStatus.key) : 'Track Viewer';
+            document.getElementById('pageTitle').textContent = 'Circuit Zandvoort - ' + label;
         }
 
         function updateStatusDisplay() {
@@ -434,23 +444,24 @@
                 return;
             }
 
-            const { phase, start, end, totalLaps, currentLap } = currentStatus;
+            const { key, start, end, totalLaps, currentLap } = currentStatus;
+            const label = phaseLabel(key);
             const now = Date.now();
             const secondsTillStart = start != null ? Math.max(0, Math.floor((Date.parse(start) - now) / 1000)) : null;
             const secondsTillEnd = end != null ? Math.max(0, Math.floor((Date.parse(end) - now) / 1000)) : null;
 
             if (secondsTillStart !== null && secondsTillStart > 0) {
-                statusEl.textContent = `${phase} starts in ${formatTime(secondsTillStart)}`;
+                statusEl.textContent = `${label} starts in ${formatTime(secondsTillStart)}`;
             } else if (secondsTillEnd !== null) {
-                statusEl.textContent = `${phase} — ${formatTime(secondsTillEnd)} remaining`;
-            } else if (phase === 'Race' && totalLaps != null && currentLap != null) {
+                statusEl.textContent = `${label} — ${formatTime(secondsTillEnd)} remaining`;
+            } else if (key === 'R' && totalLaps != null && currentLap != null) {
                 statusEl.textContent = `Race — lap ${currentLap}/${totalLaps}`;
-            } else if (phase === 'Race') {
+            } else if (key === 'R') {
                 statusEl.textContent = 'Race in progress';
-            } else if (phase === 'Podium') {
+            } else if (key === 'P') {
                 statusEl.textContent = 'Race finished';
             } else {
-                statusEl.textContent = phase;
+                statusEl.textContent = label;
             }
         }
 
@@ -461,7 +472,7 @@
         }
 
         function isRacePhase() {
-            return currentStatus && (currentStatus.phase === 'Race' || currentStatus.phase === 'Podium');
+            return currentStatus && (currentStatus.key === 'R' || currentStatus.key === 'P');
         }
 
         function updateSidebar() {

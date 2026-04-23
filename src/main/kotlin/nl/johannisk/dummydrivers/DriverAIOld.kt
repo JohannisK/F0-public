@@ -61,7 +61,7 @@ object DriverAIOld {
         val pedal = chooseOptimalPedal(driverView.speed, targetSpeed)
         val steer = toTargetLane(driverView.lane, targetLane)
 
-        println("$driverName - Speed: ${currentSpeed.toInt()} km/h, Target: ${targetSpeed.toInt()} km/h, Pedal: $pedal, Steering: ${steer}, Ahead: $segmentsNextTick, Lane: ${driverView.lane}, Crashed: ${driverView.crashed}")
+        //println("$driverName - Speed: ${currentSpeed.toInt()} km/h, Target: ${targetSpeed.toInt()} km/h, Pedal: $pedal, Steering: ${steer}, Ahead: $segmentsNextTick, Lane: ${driverView.lane}, Crashed: ${driverView.crashed}")
 
         return DriverAction(pedal, steer, false)
     }

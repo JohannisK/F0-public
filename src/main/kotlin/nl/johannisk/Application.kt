@@ -69,7 +69,7 @@ fun Application.module() {
                     contentType(ContentType.Application.Json)
                     setBody(jsonString)
                 }
-                println("Driver Registration: ${post.status}: ${post.body<String>()}")
+                //println("Driver Registration: ${post.status}: ${post.body<String>()}")
             }
         }
     }
@@ -89,7 +89,7 @@ private fun Application.configureRouting(drivers: List<Driver>) {
                         val pitAction: PitAction = driver.handlePit(call.receive<PitView>())
                         call.respond(HttpStatusCode.OK, pitAction)
                     } catch (e: Exception) {
-                        println("Exception in /pit for ${driver.getRoute()}: $e")
+                        //println("Exception in /pit for ${driver.getRoute()}: $e")
                         call.respond(HttpStatusCode.OK, PitAction(true))
                     }
                 }
@@ -98,7 +98,7 @@ private fun Application.configureRouting(drivers: List<Driver>) {
                         val driverAction: DriverAction = driver.handleDrive(call.receive<DriverView>())
                         call.respond(HttpStatusCode.OK, driverAction)
                     } catch (e: Exception) {
-                        println("Exception in /drive for ${driver.getRoute()}: $e")
+                        //println("Exception in /drive for ${driver.getRoute()}: $e")
                         call.respond(HttpStatusCode.OK, DriverAction(0, 0, false))
                     }
                 }

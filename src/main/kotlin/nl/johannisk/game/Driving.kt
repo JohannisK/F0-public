@@ -80,10 +80,8 @@ fun drive() {
                     val other =
                         driversOnTrack.firstOrNull { it !== driver && it.car.driveStats.segment == id && it.car.driveStats.lane == stats.lane }
                     if (other != null) {
-                        println("Collision")
                         driver.car.driveStats.crashed = true
                         if (Weekend.current.collisions) {
-                            println("${driver.name} crashed into ${other.name} of segment ${enteredSegment.segmentId} with radius ${enteredSegment.radius}")
                             driver.car.driveStats.crashed = true
                             crash(driver, id)
                             break
@@ -93,7 +91,6 @@ fun drive() {
                     // 2. can we make the corner at this entry speed?
                     val cornerMaxSpeed = physics.cornerMaxSpeed(enteredSegment.radius)
                     if (entrySpeed > cornerMaxSpeed) {
-                        println("${driver.name} crashed in corner of segment ${enteredSegment.segmentId} with radius ${enteredSegment.radius}. MaxSpeed was $cornerMaxSpeed, was doing $entrySpeed")
                         driver.car.driveStats.crashed = true
                         crash(driver, id)
                         break
@@ -103,7 +100,6 @@ fun drive() {
                     if (id == 0) {
                         val crossingTime = tickNow - ((1.0 - fraction) * .5 * 1000).toLong()
                         if (driver.car.lapStats.segmentSpeeds.size == track.totalSegments) {
-                            println("Lap")
                             val lap = driver.car.lapStats
                             lap.endTime = crossingTime
                             driver.car.phase.lapCount++
