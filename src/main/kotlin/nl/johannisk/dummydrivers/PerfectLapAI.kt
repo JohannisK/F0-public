@@ -1,5 +1,6 @@
 package nl.johannisk.dummydrivers
 
+import nl.johannisk.game.GameConfig
 import nl.johannisk.game.physics.CarPhysics
 import kotlin.math.abs
 import kotlin.math.log2
@@ -28,10 +29,14 @@ object PerfectLapAI {
     private const val DOWNFORCE_COEFFICIENT = 1.8
     private const val STRAIGHT_RADIUS = 500.0
     private const val SEGMENT_LENGTH = 10.0
-    private const val TICK_SECONDS = 0.5
     private const val MIN_VELOCITY_FOR_POWER = 5.0
-    private const val CORNER_SAFETY_FACTOR = .98
-    private const val SEARCH_DEPTH = 3
+    private const val CORNER_SAFETY_FACTOR = .99
+
+    // Prediction window in *real seconds* — the tree-search depth is derived
+    // from this so changing GameConfig.TICK_SECONDS doesn't shrink the planning
+    // horizon. Clamped because the search is exponential in depth (11^depth).
+    private const val PREDICTION_WINDOW_SECONDS = 1.5
+    private val SEARCH_DEPTH: Int = (PREDICTION_WINDOW_SECONDS / GameConfig.TICK_SECONDS).toInt().coerceIn(2, 5)
     private const val LOOKAHEAD_SEGMENTS = 20
     private val PEDAL_OPTIONS = (-5..5).toList()
 
@@ -137,7 +142,7 @@ object PerfectLapAI {
         speedMs: Double, startPos: Double, pedal: Int
     ): StepResult? {
         val newSpeedMs = computeNewSpeed(speedMs, pedal, ctx)
-        val distance = newSpeedMs * TICK_SECONDS
+        val distance = newSpeedMs * GameConfig.TICK_SECONDS
         val endPos = startPos + distance
 
         val startOffset = (startPos / SEGMENT_LENGTH).toInt()
@@ -169,7 +174,7 @@ object PerfectLapAI {
             }
             else -> -fDrag
         }
-        return maxOf(0.0, v + (fNet / MASS) * TICK_SECONDS)
+        return maxOf(0.0, v + (fNet / MASS) * GameConfig.TICK_SECONDS)
     }
 
     private fun pickLane(view: DriverView): Int {

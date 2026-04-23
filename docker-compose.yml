@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16
-    container_name: f0-postgres
+    container_name: postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: f0
@@ -16,3 +16,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    pull_policy: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/f0
+      DATABASE_USER: f0
+      DATABASE_PASSWORD: f0
+    ports:
+      - "8080:8080"
+

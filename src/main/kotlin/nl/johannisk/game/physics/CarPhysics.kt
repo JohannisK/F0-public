@@ -1,5 +1,6 @@
 package nl.johannisk.game.physics
 
+import nl.johannisk.game.GameConfig
 import nl.johannisk.game.PIT_EXIT_LENGTH
 import nl.johannisk.game.PIT_EXIT_POSITION
 import nl.johannisk.game.PIT_LANE
@@ -17,7 +18,6 @@ class CarPhysics(private val car: Car) {
 
         private const val MASS = 740.0
         private const val DRAG_AREA = 1.0
-        private const val TICK_SECONDS = 0.5
 
         const val ENGINE_POWER_MIN = 550_000.0
         const val ENGINE_POWER_MAX = 850_000.0
@@ -72,12 +72,12 @@ class CarPhysics(private val car: Car) {
             else -> -fDrag
         }
 
-        var newVms = maxOf(0.0, v + (fNet / MASS) * TICK_SECONDS)
+        var newVms = maxOf(0.0, v + (fNet / MASS) * GameConfig.TICK_SECONDS)
 
         if (isOnGravel()) {
             val capMs = GRAVEL_MAX_SPEED_KMH / 3.6
             if (newVms > capMs) {
-                newVms = maxOf(capMs, newVms - GRAVEL_EXTRA_DECEL_MS2 * TICK_SECONDS)
+                newVms = maxOf(capMs, newVms - GRAVEL_EXTRA_DECEL_MS2 * GameConfig.TICK_SECONDS)
             }
         }
 

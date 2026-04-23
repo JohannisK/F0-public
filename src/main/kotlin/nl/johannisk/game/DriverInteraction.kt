@@ -99,7 +99,7 @@ private suspend inline fun <reified T> poll(driver: Driver, path: String, body: 
         val response: T = client.post("${driver.host.removeSuffix("/")}/$path") {
             contentType(ContentType.Application.Json)
             setBody(body)
-            timeout { requestTimeoutMillis = 300 }
+            timeout { requestTimeoutMillis = GameConfig.REQUEST_TIMEOUT_MILLIS }
         }.body()
         driver.errorCount = 0
         response
@@ -113,7 +113,7 @@ private suspend inline fun <reified T> poll(driver: Driver, path: String, body: 
 private suspend fun heartbeat(driver: Driver) {
     try {
         client.get("${driver.host.removeSuffix("/")}/heartbeat") {
-            timeout { requestTimeoutMillis = 300 }
+            timeout { requestTimeoutMillis = GameConfig.REQUEST_TIMEOUT_MILLIS }
         }
         driver.errorCount = 0
     } catch (e: Exception) {

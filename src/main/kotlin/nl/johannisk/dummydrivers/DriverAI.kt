@@ -1,5 +1,6 @@
 package nl.johannisk.dummydrivers
 
+import nl.johannisk.game.GameConfig
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -24,10 +25,9 @@ object DriverAI {
         driverName: String
     ): DriverAction {
 
-        // Account for 500ms tick delay - predict where we'll be next tick
-        // Distance = (speed / 3.6) * 0.5 seconds
+        // Predict where we'll be next tick.
         val currentSpeed = driverView.speed
-        val distanceNextTick = (currentSpeed / 3.6) * 0.5  // meters
+        val distanceNextTick = (currentSpeed / 3.6) * GameConfig.TICK_SECONDS  // meters
         val segmentsNextTick = (distanceNextTick / 3).toInt()  // ~3m per segment estimate
 
         // Calculate target speeds considering lookahead

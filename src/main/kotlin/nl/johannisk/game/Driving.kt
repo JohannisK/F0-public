@@ -56,7 +56,7 @@ fun drive() {
             val oldPosition = stats.position
             val oldSegment = stats.segment
             val laneLength = track.getLength(stats.lane)
-            val distanceTraveled = newSpeed / 7.2
+            val distanceTraveled = (newSpeed / 3.6) * GameConfig.TICK_SECONDS
             stats.position = (oldPosition + distanceTraveled) % laneLength
 
             val seg = track.getSegmentAtDistance(stats.lane, stats.position)

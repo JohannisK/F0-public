@@ -29,7 +29,7 @@ fun Application.startGameLoop() {
                 World.tick()
             }
             val elapsed = Clock.System.now().toEpochMilliseconds() - start
-            val delay = (500L - elapsed).coerceAtLeast(0)
+            val delay = (GameConfig.TICK_MILLIS - elapsed).coerceAtLeast(0)
             delay(delay)
             log.info("Tick: pollDrivers{$pollDriversDone}, updateWorld{${elapsed - pollDriversDone}}, delay{$delay}")
         }
