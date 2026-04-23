@@ -9,6 +9,7 @@ import nl.johannisk.game.world.World.driversInPit
 import nl.johannisk.game.world.World.driversOnTrack
 import nl.johannisk.game.world.World.track
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -115,6 +116,9 @@ fun drive() {
                                 val race = Weekend.current as Race
                                 if (driver.car.phase.lapCount == race.laps && driver.car.phase.finished == null) {
                                     driver.car.phase.finished = crossingTime
+                                } else if (driver.car.phase.lapCount >= race.laps) {
+                                    driver.car.phase.lapCount = race.laps
+                                    driversToPit.add(driver)
                                 }
                             }
                         }

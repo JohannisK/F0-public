@@ -10,11 +10,14 @@ import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import nl.johannisk.db.DriverRepository
 import nl.johannisk.game.registerDriver
 import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.World
+import nl.johannisk.rest.AdminDriverResponse
 import nl.johannisk.rest.DriverRequest
 import nl.johannisk.rest.ValidationResult
+import nl.johannisk.rest.WeekendConfigRequest
 import nl.johannisk.rest.createPodium
 
 fun Application.configureRouting() {
@@ -94,15 +97,13 @@ fun Application.configureRouting() {
                 }
             }
 
-        }/*
-
             get("/api/drivers") {
                 if (call.isAdmin()) {
-                    val drivers = Drivers.all().map {
+                    val drivers = World.drivers.map {
                         AdminDriverResponse(
                             name = it.name,
                             host = it.host,
-                            driverNumber = it.car.driverNumber,
+                            driverNumber = it.number,
                             sourceAddress = it.sourceAddress,
                             resolvedIps = it.resolvedIps
                         )
@@ -123,19 +124,16 @@ fun Application.configureRouting() {
                     call.respond(HttpStatusCode.BadRequest, mapOf("error" to "Missing driver name"))
                     return@delete
                 }
-                when (val result = DriverService.deleteDriver(name)) {
-                    is ValidationResult.Success -> call.respond(HttpStatusCode.NoContent)
-                    is ValidationResult.Error -> {
-                        val status = if (result.message.contains("not found")) HttpStatusCode.NotFound else HttpStatusCode.BadRequest
-                        call.respond(status, mapOf("error" to result.message))
-                    }
-                }
+                World.driversOnTrack.removeIf { name == it.name }
+                World.driversInPit.removeIf { name == it.name }
+                DriverRepository.deleteByName(name)
+                call.respond(HttpStatusCode.NoContent)
             }
 
             route("/api/weekend/config") {
                 get {
                     if (call.isAdmin()) {
-                        call.respond(RaceWeekend.getConfig())
+                        call.respond(Weekend.getConfig())
                     } else {
                         call.respond(HttpStatusCode.Unauthorized)
                     }
@@ -144,8 +142,8 @@ fun Application.configureRouting() {
                 put {
                     if (call.isAdmin()) {
                         val config = call.receive<WeekendConfigRequest>()
-                        when (val result = RaceWeekend.updateConfig(config)) {
-                            is ValidationResult.Success -> call.respond(HttpStatusCode.OK, RaceWeekend.getConfig())
+                        when (val result = Weekend.updateConfig(config)) {
+                            is ValidationResult.Success -> call.respond(HttpStatusCode.OK, Weekend.getConfig())
                             is ValidationResult.Error -> call.respond(
                                 HttpStatusCode.BadRequest,
                                 mapOf("error" to result.message)
@@ -156,7 +154,7 @@ fun Application.configureRouting() {
                     }
                 }
             }
-        }*/
+        }
     }
 }
 

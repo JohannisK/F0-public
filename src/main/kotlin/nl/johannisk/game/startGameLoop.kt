@@ -11,20 +11,27 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import nl.johannisk.game.weekend.Weekend
 import nl.johannisk.game.world.World
+import org.slf4j.LoggerFactory
 import kotlin.time.Clock
 
 private var gameLoopJob: Job? = null
+private val log = LoggerFactory.getLogger("GameLoop")
 
 fun Application.startGameLoop() {
     gameLoopJob = launch {
         while (true) {
             val start = Clock.System.now().toEpochMilliseconds()
+            var pollDriversDone = 0L;
             World.mutex.withLock {
                 Weekend.tick()
+                pollDrivers()
+                pollDriversDone = Clock.System.now().toEpochMilliseconds() - start
                 World.tick()
             }
             val elapsed = Clock.System.now().toEpochMilliseconds() - start
-            delay((500L - elapsed).coerceAtLeast(0))
+            val delay = (500L - elapsed).coerceAtLeast(0)
+            delay(delay)
+            log.info("Tick: pollDrivers{$pollDriversDone}, updateWorld{${elapsed - pollDriversDone}}, delay{$delay}")
         }
     }
 

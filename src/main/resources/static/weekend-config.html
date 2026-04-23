@@ -315,6 +315,11 @@
             return new Date(datetimeLocal).getTime();
         }
 
+        // Backend sends/accepts kotlin.time.Instant as ISO-8601 strings.
+        const isoToEpoch = (iso) => Date.parse(iso);
+        const epochToIso = (ms) => new Date(ms).toISOString();
+        const durationMinutes = (startMs, endMs) => Math.round((endMs - startMs) / 60000);
+
         // Load current configuration
         function loadConfig() {
             fetch('/api/weekend/config', { credentials: 'include' })
@@ -323,17 +328,25 @@
                     return response.json();
                 })
                 .then(config => {
-                    document.getElementById('fp1Start').value = epochToDatetimeLocal(config.fp1Start);
-                    document.getElementById('fp1Duration').value = config.fp1DurationMinutes;
+                    const fp1StartMs = isoToEpoch(config.fp1Start);
+                    const fp1EndMs = isoToEpoch(config.fp1End);
+                    const fp2StartMs = isoToEpoch(config.fp2Start);
+                    const fp2EndMs = isoToEpoch(config.fp2End);
+                    const qStartMs = isoToEpoch(config.qStart);
+                    const qEndMs = isoToEpoch(config.qEnd);
+                    const rStartMs = isoToEpoch(config.rStart);
 
-                    document.getElementById('fp2Start').value = epochToDatetimeLocal(config.fp2Start);
-                    document.getElementById('fp2Duration').value = config.fp2DurationMinutes;
+                    document.getElementById('fp1Start').value = epochToDatetimeLocal(fp1StartMs);
+                    document.getElementById('fp1Duration').value = durationMinutes(fp1StartMs, fp1EndMs);
 
-                    document.getElementById('qualifyingStart').value = epochToDatetimeLocal(config.qualifyingStart);
-                    document.getElementById('qualifyingDuration').value = config.qualifyingDurationMinutes;
+                    document.getElementById('fp2Start').value = epochToDatetimeLocal(fp2StartMs);
+                    document.getElementById('fp2Duration').value = durationMinutes(fp2StartMs, fp2EndMs);
 
-                    document.getElementById('raceStart').value = epochToDatetimeLocal(config.raceStart);
-                    document.getElementById('raceLaps').value = config.raceLaps;
+                    document.getElementById('qualifyingStart').value = epochToDatetimeLocal(qStartMs);
+                    document.getElementById('qualifyingDuration').value = durationMinutes(qStartMs, qEndMs);
+
+                    document.getElementById('raceStart').value = epochToDatetimeLocal(rStartMs);
+                    document.getElementById('raceLaps').value = config.rLaps;
                     hideMessage();
                 })
                 .catch(error => {
@@ -345,15 +358,23 @@
         document.getElementById('configForm').addEventListener('submit', function(e) {
             e.preventDefault();
 
+            const fp1StartMs = datetimeLocalToEpoch(document.getElementById('fp1Start').value);
+            const fp1DurationMin = parseInt(document.getElementById('fp1Duration').value);
+            const fp2StartMs = datetimeLocalToEpoch(document.getElementById('fp2Start').value);
+            const fp2DurationMin = parseInt(document.getElementById('fp2Duration').value);
+            const qStartMs = datetimeLocalToEpoch(document.getElementById('qualifyingStart').value);
+            const qDurationMin = parseInt(document.getElementById('qualifyingDuration').value);
+            const rStartMs = datetimeLocalToEpoch(document.getElementById('raceStart').value);
+
             const config = {
-                fp1Start: datetimeLocalToEpoch(document.getElementById('fp1Start').value),
-                fp1DurationMinutes: parseInt(document.getElementById('fp1Duration').value),
-                fp2Start: datetimeLocalToEpoch(document.getElementById('fp2Start').value),
-                fp2DurationMinutes: parseInt(document.getElementById('fp2Duration').value),
-                qualifyingStart: datetimeLocalToEpoch(document.getElementById('qualifyingStart').value),
-                qualifyingDurationMinutes: parseInt(document.getElementById('qualifyingDuration').value),
-                raceStart: datetimeLocalToEpoch(document.getElementById('raceStart').value),
-                raceLaps: parseInt(document.getElementById('raceLaps').value)
+                fp1Start: epochToIso(fp1StartMs),
+                fp1End: epochToIso(fp1StartMs + fp1DurationMin * 60000),
+                fp2Start: epochToIso(fp2StartMs),
+                fp2End: epochToIso(fp2StartMs + fp2DurationMin * 60000),
+                qStart: epochToIso(qStartMs),
+                qEnd: epochToIso(qStartMs + qDurationMin * 60000),
+                rStart: epochToIso(rStartMs),
+                rLaps: parseInt(document.getElementById('raceLaps').value)
             };
 
             fetch('/api/weekend/config', {

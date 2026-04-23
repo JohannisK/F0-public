@@ -23,13 +23,12 @@ object World {
     val drivers
         get() = (driversOnTrack + driversInPit).toList()
 
-    suspend fun tick() {
+    fun tick() {
         if(Weekend.current.shouldUpdate) {
-            determineOrder()
-            pollDrivers()
             leavePit()
             calculateSlipstream()
             drive()
+            determineOrder()
         }
 
         persistChannel.trySend(snapshotTick())

@@ -11,7 +11,7 @@ private const val PIT_EXIT_SPEED = 100.0
 private const val PIT_EXIT_PEDAL = 2
 
 fun leavePit() {
-    driversInPit.sortedBy { it.order }.find { !it.car.driveStats.inPit }?.let {
+    driversInPit.sortedBy { it.order }.find { !it.car.driveStats.inPit && it.car.phase.finished == null }?.let {
         driversInPit.remove(it)
         driversOnTrack.add(it)
         positionCar(it.car, PIT_LANE, PIT_EXIT_POSITION)

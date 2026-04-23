@@ -77,6 +77,13 @@ object DriverRepository {
         }
     }
 
+    suspend fun deleteByName(name: String) {
+        newSuspendedTransaction(Dispatchers.IO) {
+            // Cars and PhaseStatsTable cascade on delete from Drivers, so this is enough.
+            Drivers.deleteWhere { Drivers.name eq name }
+        }
+    }
+
     fun loadAll(): List<Pair<Driver, Boolean>> = transaction {
         val phasesByDriver = PhaseStatsTable.selectAll().groupBy { it[PhaseStatsTable.driverName] }
 
