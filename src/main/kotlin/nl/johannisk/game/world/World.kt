@@ -46,6 +46,8 @@ object World {
             it.car.livery2,
             it.car.driveStats.lane,
             it.car.driveStats.position,
+            it.car.driveStats.segment,
+            it.car.driveStats.positionInSegment,
             it.car.driveStats.speed
         ) }
     }

@@ -25,6 +25,7 @@ fun Application.startGameLoop() {
             // serves freely during the idle window.
             val start = Clock.System.now().toEpochMilliseconds()
             var pollDriversDone = 0L
+            var updateWorldDone = 0L
             var gateHeld = 0L
             World.carsGate.withLock {
                 World.mutex.withLock {
@@ -32,6 +33,7 @@ fun Application.startGameLoop() {
                     pollDrivers()
                     pollDriversDone = Clock.System.now().toEpochMilliseconds() - start
                     World.tick()
+                    updateWorldDone = Clock.System.now().toEpochMilliseconds() - start
                 }
                 val active = Clock.System.now().toEpochMilliseconds() - start
                 val padGate = (GameConfig.REQUEST_TIMEOUT_MILLIS - active).coerceAtLeast(0)
@@ -40,7 +42,7 @@ fun Application.startGameLoop() {
             }
             val elapsed = Clock.System.now().toEpochMilliseconds() - start
             val delay = (GameConfig.TICK_MILLIS - elapsed).coerceAtLeast(0)
-            log.info("Tick: pollDrivers{$pollDriversDone}, updateWorld{${elapsed - pollDriversDone}}, gateHeld{$gateHeld}, delay{$delay}")
+            log.info("Tick: pollDrivers{$pollDriversDone}, updateWorld{${updateWorldDone - pollDriversDone}}, gateHeld{$gateHeld}, delay{$delay}")
             delay(delay)
         }
     }

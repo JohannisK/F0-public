@@ -38,7 +38,7 @@ fun Application.module() {
     restoreWeekendState()
     restoreWorldState()
     startPersistWorker()
-    val drivers = DummyDrivers//.subList(0, 4)
+    val drivers = DummyDrivers.subList(0, 4)
     configureRouting(drivers)
     monitor.subscribe(ServerReady) {
         for (driver in drivers) {

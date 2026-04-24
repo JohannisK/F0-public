@@ -10,5 +10,7 @@ data class CarPositionResponse(
     val livery2: String,
     val lane: Int,
     val position: Double,
+    val segment: Int,
+    val positionInSegment: Double,
     val speed: Double
 )
