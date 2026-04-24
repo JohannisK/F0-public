@@ -12,6 +12,7 @@ version = "0.0.1"
 
 application {
     mainClass = "io.ktor.server.netty.EngineMain"
+    applicationDefaultJvmArgs = listOf("-Xmx8g", "-XX:+UseZGC")
 }
 
 kotlin {

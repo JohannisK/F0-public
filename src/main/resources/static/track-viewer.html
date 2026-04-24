@@ -369,18 +369,28 @@
         }
 
         function startCarPolling() {
-            setInterval(() => {
+            let lastResponseAt = null;
+            const poll = () => {
                 fetch('/api/cars', { credentials: 'include' })
                     .then(response => response.json())
                     .then(data => {
+                        const now = performance.now();
+                        if (lastResponseAt !== null) {
+                            console.log(`/api/cars gap: ${(now - lastResponseAt).toFixed(1)} ms`);
+                        }
+                        lastResponseAt = now;
                         cars = data || [];
                         drawScene();
                         updateInfo();
                     })
                     .catch(error => {
                         console.error('Error fetching car data:', error);
+                    })
+                    .finally(() => {
+                        setTimeout(poll, 100);
                     });
-            }, 50);
+            };
+            poll();
         }
 
         function startStatusPolling() {

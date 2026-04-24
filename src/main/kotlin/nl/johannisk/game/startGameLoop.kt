@@ -19,18 +19,29 @@ private val log = LoggerFactory.getLogger("GameLoop")
 fun Application.startGameLoop() {
     gameLoopJob = launch {
         while (true) {
+            // Hold carsGate for at least REQUEST_TIMEOUT_MILLIS (padding with
+            // an in-gate delay if active work finishes faster), then release
+            // and spend any remaining tick time outside the locks so /api/cars
+            // serves freely during the idle window.
             val start = Clock.System.now().toEpochMilliseconds()
-            var pollDriversDone = 0L;
-            World.mutex.withLock {
-                Weekend.tick()
-                pollDrivers()
-                pollDriversDone = Clock.System.now().toEpochMilliseconds() - start
-                World.tick()
+            var pollDriversDone = 0L
+            var gateHeld = 0L
+            World.carsGate.withLock {
+                World.mutex.withLock {
+                    Weekend.tick()
+                    pollDrivers()
+                    pollDriversDone = Clock.System.now().toEpochMilliseconds() - start
+                    World.tick()
+                }
+                val active = Clock.System.now().toEpochMilliseconds() - start
+                val padGate = (GameConfig.REQUEST_TIMEOUT_MILLIS - active).coerceAtLeast(0)
+                if (padGate > 0) delay(padGate)
+                gateHeld = Clock.System.now().toEpochMilliseconds() - start
             }
             val elapsed = Clock.System.now().toEpochMilliseconds() - start
             val delay = (GameConfig.TICK_MILLIS - elapsed).coerceAtLeast(0)
+            log.info("Tick: pollDrivers{$pollDriversDone}, updateWorld{${elapsed - pollDriversDone}}, gateHeld{$gateHeld}, delay{$delay}")
             delay(delay)
-            log.info("Tick: pollDrivers{$pollDriversDone}, updateWorld{${elapsed - pollDriversDone}}, delay{$delay}")
         }
     }
 

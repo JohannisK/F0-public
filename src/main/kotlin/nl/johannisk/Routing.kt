@@ -10,6 +10,7 @@ import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import kotlinx.coroutines.sync.withLock
 import nl.johannisk.db.DriverRepository
 import nl.johannisk.game.registerDriver
 import nl.johannisk.game.weekend.Weekend
@@ -53,15 +54,18 @@ fun Application.configureRouting() {
         }
 
         get("/api/standings") {
-            call.respond(Weekend.current.standings)
+            val standings = World.mutex.withLock { Weekend.current.standings }
+            call.respond(standings)
         }
 
         get("/api/status") {
-            call.respond(Weekend.current.status)
+            val status = World.mutex.withLock { Weekend.current.status }
+            call.respond(status)
         }
 
         get("/api/podium") {
-            call.respond(createPodium())
+            val podium = World.mutex.withLock { createPodium() }
+            call.respond(podium)
         }
 
         get("/api/fastestLaps/{driver}") {
@@ -70,8 +74,11 @@ fun Application.configureRouting() {
                 call.respond(HttpStatusCode.BadRequest, mapOf("error" to "Missing driver"))
                 return@get
             }
-
-            val speeds = World.drivers.firstOrNull { it.name == driver }?.car?.weekendStats?.fastestLapSegmentSpeeds
+            val speeds = World.mutex.withLock {
+                World.drivers.firstOrNull { it.name == driver }
+                    ?.car?.weekendStats?.fastestLapSegmentSpeeds
+                    ?.toMap()
+            }
             call.respond(speeds ?: emptyMap<Int, Double>())
         }
 
@@ -90,16 +97,26 @@ fun Application.configureRouting() {
             }
 
             get("/api/cars") {
-                if (call.isAdmin()) {
-                    call.respond(World.getCars())
-                } else {
+                if (!call.isAdmin()) {
                     call.respond(HttpStatusCode.Unauthorized)
+                    return@get
                 }
+                // carsGate is held by the game loop only during the active part of
+                // each tick; during the inter-tick delay handlers go straight through.
+                // Snapshot under both locks, respond outside.
+                val cars = World.carsGate.withLock {
+                    World.mutex.withLock { World.getCars() }
+                }
+                call.respond(cars)
             }
 
             get("/api/drivers") {
-                if (call.isAdmin()) {
-                    val drivers = World.drivers.map {
+                if (!call.isAdmin()) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@get
+                }
+                val drivers = World.mutex.withLock {
+                    World.drivers.map {
                         AdminDriverResponse(
                             name = it.name,
                             host = it.host,
@@ -108,10 +125,8 @@ fun Application.configureRouting() {
                             resolvedIps = it.resolvedIps
                         )
                     }
-                    call.respond(drivers)
-                } else {
-                    call.respond(HttpStatusCode.Unauthorized)
                 }
+                call.respond(drivers)
             }
 
             delete("/api/drivers/{name}") {
@@ -124,33 +139,42 @@ fun Application.configureRouting() {
                     call.respond(HttpStatusCode.BadRequest, mapOf("error" to "Missing driver name"))
                     return@delete
                 }
-                World.driversOnTrack.removeIf { name == it.name }
-                World.driversInPit.removeIf { name == it.name }
+                World.mutex.withLock {
+                    World.driversOnTrack.removeIf { name == it.name }
+                    World.driversInPit.removeIf { name == it.name }
+                }
                 DriverRepository.deleteByName(name)
                 call.respond(HttpStatusCode.NoContent)
             }
 
             route("/api/weekend/config") {
                 get {
-                    if (call.isAdmin()) {
-                        call.respond(Weekend.getConfig())
-                    } else {
+                    if (!call.isAdmin()) {
                         call.respond(HttpStatusCode.Unauthorized)
+                        return@get
                     }
+                    val config = World.mutex.withLock { Weekend.getConfig() }
+                    call.respond(config)
                 }
 
                 put {
-                    if (call.isAdmin()) {
-                        val config = call.receive<WeekendConfigRequest>()
-                        when (val result = Weekend.updateConfig(config)) {
-                            is ValidationResult.Success -> call.respond(HttpStatusCode.OK, Weekend.getConfig())
-                            is ValidationResult.Error -> call.respond(
-                                HttpStatusCode.BadRequest,
-                                mapOf("error" to result.message)
-                            )
-                        }
-                    } else {
+                    if (!call.isAdmin()) {
                         call.respond(HttpStatusCode.Unauthorized)
+                        return@put
+                    }
+                    val config = call.receive<WeekendConfigRequest>()
+                    val outcome = World.mutex.withLock {
+                        when (val result = Weekend.updateConfig(config)) {
+                            is ValidationResult.Success -> ValidationResult.Success to Weekend.getConfig()
+                            is ValidationResult.Error -> result to null
+                        }
+                    }
+                    when (val result = outcome.first) {
+                        is ValidationResult.Success -> call.respond(HttpStatusCode.OK, outcome.second!!)
+                        is ValidationResult.Error -> call.respond(
+                            HttpStatusCode.BadRequest,
+                            mapOf("error" to result.message)
+                        )
                     }
                 }
             }

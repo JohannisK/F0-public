@@ -20,11 +20,7 @@ import nl.johannisk.db.configureDatabase
 import nl.johannisk.dummydrivers.Driver
 import nl.johannisk.dummydrivers.DriverAction
 import nl.johannisk.dummydrivers.DriverView
-import nl.johannisk.dummydrivers.ExtraDrivers
-import nl.johannisk.dummydrivers.Jane
-import nl.johannisk.dummydrivers.Joe
-import nl.johannisk.dummydrivers.John
-import nl.johannisk.dummydrivers.Max
+import nl.johannisk.dummydrivers.DummyDrivers
 import nl.johannisk.dummydrivers.PitAction
 import nl.johannisk.dummydrivers.PitView
 import nl.johannisk.game.restoreWeekendState
@@ -42,7 +38,7 @@ fun Application.module() {
     restoreWeekendState()
     restoreWorldState()
     startPersistWorker()
-    val drivers = listOf(Jane, Joe, John, Max) + ExtraDrivers
+    val drivers = DummyDrivers//.subList(0, 4)
     configureRouting(drivers)
     monitor.subscribe(ServerReady) {
         for (driver in drivers) {
@@ -64,7 +60,7 @@ fun Application.module() {
 
             launch {
                 val client = HttpClient() {}
-                val post = client.post("${driver.getHost()}:${
+                client.post("${driver.getHost()}:${
                     environment.config.property("ktor.deployment.port").getString()
                 }/driver") {
                     contentType(ContentType.Application.Json)

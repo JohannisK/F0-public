@@ -1,20 +1,25 @@
 package nl.johannisk.game.world
 
 import kotlinx.coroutines.sync.Mutex
-import nl.johannisk.game.calculateSlipstream
-import nl.johannisk.game.determineOrder
-import nl.johannisk.game.drive
-import nl.johannisk.game.leavePit
-import nl.johannisk.game.persistChannel
-import nl.johannisk.game.pollDrivers
-import nl.johannisk.game.snapshotTick
-import nl.johannisk.game.world.track.Track
+import nl.johannisk.game.*
 import nl.johannisk.game.weekend.Weekend
+import nl.johannisk.game.world.World.mutex
+import nl.johannisk.game.world.track.Track
 import nl.johannisk.rest.CarPositionResponse
 
 object World {
 
+    /** Guards all game-state reads and mutations. Held by the game loop during its active phase. */
     val mutex = Mutex()
+
+    /**
+     * Gate for `/api/cars` polling: held by the game loop for at least
+     * `REQUEST_TIMEOUT_MILLIS` each tick (active work + any padding), then
+     * released for the remainder of the tick. Handlers block while the gate is
+     * held and serve freely during the idle window. Take this BEFORE [mutex]
+     * to avoid lock-order inversions.
+     */
+    val carsGate = Mutex()
 
     val track: Track = Track.loadZandvoort()
 
