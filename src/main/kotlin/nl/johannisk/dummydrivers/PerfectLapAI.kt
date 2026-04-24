@@ -30,7 +30,7 @@ object PerfectLapAI {
     private const val STRAIGHT_RADIUS = 500.0
     private const val SEGMENT_LENGTH = 10.0
     private const val MIN_VELOCITY_FOR_POWER = 5.0
-    private const val CORNER_SAFETY_FACTOR = .99
+    private const val CORNER_SAFETY_FACTOR = 0.98
 
     // Prediction window in *real seconds* — the tree-search depth is derived
     // from this so changing GameConfig.TICK_SECONDS doesn't shrink the planning
@@ -54,7 +54,10 @@ object PerfectLapAI {
             enginePower = lerp(ENGINE_POWER_MIN, ENGINE_POWER_MAX, invFactor(engine)),
         )
 
-        val startPos = view.positionInSegment * SEGMENT_LENGTH
+        // Lane.distance at offset 0 is the signed distance ahead from the viewer to
+        // our current segment's start — a negative value since we've already passed
+        // it. Negate to get how far we've progressed into the current segment.
+        val startPos = -(view.segments[0]?.get(view.lane)?.distance ?: 0.0)
         val currentSpeedMs = view.speed / 3.6
         val targetLane = pickLane(view)
         val targetEnvelope = buildEnvelope(view, targetLane, ctx)

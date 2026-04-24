@@ -26,7 +26,6 @@ object World {
     fun tick() {
         if(Weekend.current.shouldUpdate) {
             leavePit()
-            calculateSlipstream()
             drive()
             determineOrder()
         }

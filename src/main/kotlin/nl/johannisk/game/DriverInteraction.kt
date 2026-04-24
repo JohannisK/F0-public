@@ -31,7 +31,9 @@ private val client = HttpClient {
 }
 
 fun determineOrder() {
-    val (crashed, healthy) = World.driversOnTrack.partition { it.car.driveStats.crashed }
+    val (crashed, healthy) = World.driversOnTrack.partition {
+        it.car.driveStats.crashed > 0 || it.car.driveStats.collided > 0
+    }
     val inPit = World.driversInPit
 
     var order = 0

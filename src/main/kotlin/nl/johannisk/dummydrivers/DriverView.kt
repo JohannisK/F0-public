@@ -11,7 +11,6 @@ data class DriverView (
     val speed: Double,
     val lane: Int,
     val crashed: Boolean,
-    val positionInSegment: Double,
     val segments: Map<Int, Map<Int, Lane>>,
     val cars: List<CarInView>,
 )

@@ -42,12 +42,11 @@ object DriverRepository {
                     it[engine] = s.car.engine
                     it[breaks] = s.car.breaks
                     it[steering] = s.car.steering
-                    it[driveSegment] = d.segment
                     it[driveLane] = d.lane
-                    it[drivePositionInSegment] = d.positionInSegment
                     it[drivePosition] = d.position
                     it[driveSpeed] = d.speed
                     it[driveCrashed] = d.crashed
+                    it[driveCollided] = d.collided
                     it[driveInPit] = d.inPit
                     it[drivePedal] = d.pedal
                     it[driveSteer] = d.steer
@@ -113,12 +112,11 @@ object DriverRepository {
             breaks = this[Cars.breaks],
             steering = this[Cars.steering],
             driveStats = DriveStats(
-                segment = this[Cars.driveSegment],
                 lane = this[Cars.driveLane],
-                positionInSegment = this[Cars.drivePositionInSegment],
                 position = this[Cars.drivePosition],
                 speed = this[Cars.driveSpeed],
                 crashed = this[Cars.driveCrashed],
+                collided = this[Cars.driveCollided],
                 inPit = this[Cars.driveInPit],
                 pedal = this[Cars.drivePedal],
                 steer = this[Cars.driveSteer],

@@ -6,16 +6,41 @@ class Track(private val segments: List<Segment>) {
 
     val totalSegments: Int = segments.count { it.lane == 0 }
 
+    // Per-lane list of segments sorted by distance. Segments are immutable, so we
+    // cache once; getSegmentAtDistance is on the hot path (called per driver per
+    // tick, now that segment is derived from position).
+    private val segmentsByLaneSorted: Map<Int, List<Segment>> =
+        segments.groupBy { it.lane }.mapValues { (_, list) -> list.sortedBy { it.distance } }
+
+    // (lane, segmentId) → Segment for O(1) getSegment. segmentByIdPerLane[lane][id].
+    private val segmentByIdPerLane: Map<Int, Map<Int, Segment>> =
+        segments.groupBy { it.lane }.mapValues { (_, list) -> list.associateBy { it.segmentId } }
+
     fun getLength(lane: Int): Double {
         val segment = getSegment(totalSegments - 1, lane)
         return requireNotNull(segment).distance + 10
     }
+
     fun getSegment(segmentId: Int, lane: Int): Segment? =
-        segments.find { it.segmentId == segmentId && it.lane == lane }
+        segmentByIdPerLane[lane]?.get(segmentId)
 
     fun getSegmentAtDistance(lane: Int, distance: Double): Segment {
-        val laneSegments = segments.filter { it.lane == lane }.sortedBy { it.distance }
-        return laneSegments.findLast { it.distance <= distance } ?: laneSegments.first()
+        val laneSegments = segmentsByLaneSorted[lane]
+            ?: return segmentsByLaneSorted.getValue(0).first()
+        // Binary search for the largest index with segments[i].distance <= distance.
+        var lo = 0
+        var hi = laneSegments.size - 1
+        var best = 0
+        while (lo <= hi) {
+            val mid = (lo + hi) ushr 1
+            if (laneSegments[mid].distance <= distance) {
+                best = mid
+                lo = mid + 1
+            } else {
+                hi = mid - 1
+            }
+        }
+        return laneSegments[best]
     }
 
     fun convertPosition(fromLane: Int, fromPosition: Double, toLane: Int): Double {

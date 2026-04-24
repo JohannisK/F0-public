@@ -35,9 +35,9 @@ object Weekend {
     val laps = 2
      */
 
-    val fp1End = fp1Start + Duration.parse("3m")
-    val fp2Start = fp1End + Duration.parse("10s")
-    val fp2End = fp2Start + Duration.parse("3m")
+    val fp1End = fp1Start + Duration.parse("3s")
+    val fp2Start = fp1End + Duration.parse("1s")
+    val fp2End = fp2Start + Duration.parse("3h")
     val qStart = fp2End + Duration.parse("1s")
     val qEnd = qStart + Duration.parse("3m")
     val raceStart = qEnd + Duration.parse("1s")
