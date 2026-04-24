@@ -32,6 +32,9 @@ object PerfectLapAI {
     private const val MIN_VELOCITY_FOR_POWER = 5.0
     private const val CORNER_SAFETY_FACTOR = 0.98
 
+    /** Safety buffer behind another car: we cap the envelope at their speed this many metres before them. */
+    private const val MIN_FOLLOW_DISTANCE_METERS = 10.0
+
     // Prediction window in *real seconds* — the tree-search depth is derived
     // from this so changing GameConfig.TICK_SECONDS doesn't shrink the planning
     // horizon. Clamped because the search is exponential in depth (11^depth).
@@ -92,6 +95,11 @@ object PerfectLapAI {
      * conservative brake profile reaches each subsequent corner at or below its limit.
      * Uses `a = μ_brake · g` (understates server's real decel once downforce kicks in,
      * which keeps the envelope on the safe side).
+     *
+     * Also caps the envelope for cars in front on [lane]: from [MIN_FOLLOW_DISTANCE_METERS]
+     * behind each such car onwards, we can't exceed that car's current speed. Because
+     * they keep moving, matching their speed at the follow-offset guarantees we never
+     * close the gap — so backward propagation brakes us down in time.
      */
     private fun buildEnvelope(view: DriverView, lane: Int, ctx: PhysicsCtx): DoubleArray {
         val cornerMax = DoubleArray(LOOKAHEAD_SEGMENTS + 1) { offset ->
@@ -99,10 +107,25 @@ object PerfectLapAI {
             if (laneData == null) Double.MAX_VALUE
             else cornerMaxSpeedMs(laneData.radius, ctx.muLat) * CORNER_SAFETY_FACTOR
         }
+
+        // Traffic cap — for each car ahead on our (post-steer) target lane, cap the
+        // envelope at-and-past the follow-offset to their current speed.
+        val trafficMax = DoubleArray(LOOKAHEAD_SEGMENTS + 1) { Double.MAX_VALUE }
+        for (car in view.cars) {
+            if (car.lane != lane) continue
+            if (car.distance <= 0.0) continue
+            val theirSpeedMs = car.speed / 3.6
+            val followDistance = (car.distance - MIN_FOLLOW_DISTANCE_METERS).coerceAtLeast(0.0)
+            val capOffset = (followDistance / SEGMENT_LENGTH).toInt().coerceIn(0, LOOKAHEAD_SEGMENTS)
+            for (offset in capOffset..LOOKAHEAD_SEGMENTS) {
+                if (theirSpeedMs < trafficMax[offset]) trafficMax[offset] = theirSpeedMs
+            }
+        }
+
         val envelope = DoubleArray(LOOKAHEAD_SEGMENTS + 1) { Double.MAX_VALUE }
         val a = ctx.muBrake * G
         for (offset in LOOKAHEAD_SEGMENTS downTo 0) {
-            var allowed = cornerMax[offset]
+            var allowed = minOf(cornerMax[offset], trafficMax[offset])
             for (future in (offset + 1)..LOOKAHEAD_SEGMENTS) {
                 val futureMax = envelope[future]
                 if (futureMax == Double.MAX_VALUE) continue

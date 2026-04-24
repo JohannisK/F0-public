@@ -20,6 +20,7 @@ import nl.johannisk.db.configureDatabase
 import nl.johannisk.dummydrivers.Driver
 import nl.johannisk.dummydrivers.DriverAction
 import nl.johannisk.dummydrivers.DriverView
+import nl.johannisk.dummydrivers.ExtraDrivers
 import nl.johannisk.dummydrivers.Jane
 import nl.johannisk.dummydrivers.Joe
 import nl.johannisk.dummydrivers.John
@@ -41,7 +42,7 @@ fun Application.module() {
     restoreWeekendState()
     restoreWorldState()
     startPersistWorker()
-    val drivers = listOf(Jane, Joe, John, Max)
+    val drivers = listOf(Jane, Joe, John, Max) + ExtraDrivers
     configureRouting(drivers)
     monitor.subscribe(ServerReady) {
         for (driver in drivers) {

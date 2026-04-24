@@ -23,8 +23,8 @@ private const val COLLISION_GAP_METERS = 5.0
 /** After a crash we shuffle back 7.5 m at a time while within 7.5 m of another car on our gravel lane. */
 private const val GRAVEL_BACKOFF_METERS = 7.5
 
-/** Don't drop crashed cars anywhere this close to the pit-exit opening on gravel lane +2. */
-private const val PIT_EXIT_MARGIN_METERS = 10.0
+/** Don't drop crashed cars anywhere this close (on either side) to the pit-exit opening on gravel lane +2. */
+private const val PIT_EXIT_MARGIN_METERS = 100.0
 
 /** How many ticks a crash / collision locks steering for (~1 real second). */
 private val STUN_TICKS: Int
@@ -64,7 +64,7 @@ fun drive() {
     val tickNow = Clock.System.now().toEpochMilliseconds()
     val driversToPit: MutableList<Driver> = mutableListOf()
     driversOnTrack.sortedBy { it.order }.forEach { driver ->
-        if (driver.car.driveStats.inPit) {
+        if (driver.car.driveStats.inPit && Weekend.current.canPit) {
             driversToPit.add(driver)
             return@forEach
         }

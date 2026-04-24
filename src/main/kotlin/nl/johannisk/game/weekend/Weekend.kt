@@ -1,7 +1,5 @@
 package nl.johannisk.game.weekend
 
-import nl.johannisk.game.persistChannel
-import nl.johannisk.game.snapshotTick
 import nl.johannisk.game.weekend.phases.FreePractise1
 import nl.johannisk.game.weekend.phases.FreePractise2
 import nl.johannisk.game.weekend.phases.Phase
@@ -110,10 +108,6 @@ object Weekend {
             "Weekend config updated: FP1 {} → {}, FP2 {} → {}, Q {} → {}, Race @ {} ({} laps)",
             preSeason.fp1Start, fp1.fp1End, fp2.fp2Start, fp2.fp2End, quali.qStart, quali.qEnd, race.raceStart, race.laps
         )
-
-        // Mirror the game-loop pattern: push the latest snapshot into the persist
-        // channel so the async worker writes it to the DB.
-        persistChannel.trySend(snapshotTick())
 
         return ValidationResult.Success
     }
