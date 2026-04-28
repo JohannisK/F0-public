@@ -22,7 +22,7 @@ object Weekend {
     val current: Phase
         get() = phases[currentIndex]
 
-    val fp1Start = Clock.System.now().plus(Duration.parse("10s"))
+    val fp1Start = Clock.System.now().plus(Duration.parse("1s"))
     /*
     val fp1End = fp1Start + Duration.parse("30s")
     val fp2Start = fp1End + Duration.parse("10s")
@@ -33,8 +33,8 @@ object Weekend {
     val laps = 2
      */
 
-    val fp1End = fp1Start + Duration.parse("3s")
-    val fp2Start = fp1End + Duration.parse("1s")
+    val fp1End = fp1Start + Duration.parse("3m")
+    val fp2Start = fp1End + Duration.parse("1m")
     val fp2End = fp2Start + Duration.parse("3h")
     val qStart = fp2End + Duration.parse("1s")
     val qEnd = qStart + Duration.parse("3m")
