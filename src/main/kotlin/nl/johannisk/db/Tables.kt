@@ -30,6 +30,7 @@ object Cars : Table("cars") {
     val driveSpeed = double("drive_speed")
     val driveCrashed = integer("drive_crashed")
     val driveCollided = integer("drive_collided")
+    val driveSteerCooldown = integer("drive_steer_cooldown")
     val driveInPit = bool("drive_in_pit")
     val drivePedal = integer("drive_pedal")
     val driveSteer = integer("drive_steer")

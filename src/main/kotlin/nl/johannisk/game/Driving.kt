@@ -30,6 +30,12 @@ private const val PIT_EXIT_MARGIN_METERS = 100.0
 private val STUN_TICKS: Int
     get() = (1000 / GameConfig.TICK_MILLIS).toInt().coerceAtLeast(1)
 
+/** How many ticks steering is locked after a lane change (anti-weaving). */
+private const val STEER_COOLDOWN_TICKS = 1
+
+/** Multiplicative speed penalty applied when a lane change actually happens. */
+private const val LANE_CHANGE_SPEED_FACTOR = 0.98
+
 /** The nearest same-lane other car we're about to hit (or have ended within the safety gap of). */
 data class Collision(val other: Driver, val fwd: Double)
 
@@ -110,12 +116,18 @@ private fun tickStunAndMaybeSteer(driver: Driver) {
         stats.collided--
         locked = true
     }
+    if (stats.steerCooldown > 0) {
+        stats.steerCooldown--
+        locked = true
+    }
     if (!locked) {
         stats.collided = 0
         if (stats.steer != 0) {
             val newLane = stats.lane + stats.steer
             stats.position = track.convertPosition(stats.lane, stats.position, newLane)
             stats.lane = newLane
+            stats.speed *= LANE_CHANGE_SPEED_FACTOR
+            stats.steerCooldown = STEER_COOLDOWN_TICKS
         }
     }
 }

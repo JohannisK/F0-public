@@ -13,6 +13,7 @@ data class DriveStats(
     var inPit: Boolean = true,
     var pedal: Int = 0,
     var steer: Int = 0,
+    var steerCooldown: Int = 0,
 )
 
 /** Which segment id [lane, position] currently falls in. Read from [World.track]. */
