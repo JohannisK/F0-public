@@ -83,6 +83,13 @@ fun Application.configureRouting() {
         }
 
         authenticate("auth-basic") {
+            get("/api/login") {
+                if (call.isAdmin()) {
+                    call.respond(HttpStatusCode.OK, "OK")
+                }
+
+                call.respond(HttpStatusCode.Unauthorized)
+            }
             get("/track/zandvoort.csv") {
                 if (call.isAdmin()) {
                     val csvContent = this::class.java.classLoader.getResource("Zandvoort.csv")?.readText()
