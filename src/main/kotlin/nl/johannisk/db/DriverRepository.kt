@@ -47,6 +47,7 @@ object DriverRepository {
                     it[driveSpeed] = d.speed
                     it[driveCrashed] = d.crashed
                     it[driveCollided] = d.collided
+                    it[driveSteerCooldown] = d.steerCooldown
                     it[driveInPit] = d.inPit
                     it[drivePedal] = d.pedal
                     it[driveSteer] = d.steer
@@ -117,6 +118,7 @@ object DriverRepository {
                 speed = this[Cars.driveSpeed],
                 crashed = this[Cars.driveCrashed],
                 collided = this[Cars.driveCollided],
+                steerCooldown = this[Cars.driveSteerCooldown],
                 inPit = this[Cars.driveInPit],
                 pedal = this[Cars.drivePedal],
                 steer = this[Cars.driveSteer],
