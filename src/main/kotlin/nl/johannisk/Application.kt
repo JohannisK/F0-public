@@ -29,20 +29,26 @@ import nl.johannisk.game.startGameLoop
 import nl.johannisk.game.startPersistWorker
 import kotlin.collections.forEach
 
+val isServer = true
+val isClient = false
+
 fun main(args: Array<String>) {
     EngineMain.main(args)
 }
 
 fun Application.module() {
-    configureDatabase()
-    restoreWeekendState()
-    restoreWorldState()
-    startPersistWorker()
-    /*val drivers = DummyDrivers.subList(0, 16)
-    configureRouting(drivers)
-    monitor.subscribe(ServerReady) {
-        for (driver in drivers) {
-            val jsonString = """
+    if(isServer) {
+        configureDatabase()
+        restoreWeekendState()
+        restoreWorldState()
+        startPersistWorker()
+    }
+    if (isClient) {
+        val drivers = DummyDrivers.subList(0, 16)
+        configureRouting(drivers)
+        monitor.subscribe(ServerReady) {
+            for (driver in drivers) {
+                val jsonString = """
         {
             "driverNumber": ${driver.getNumber()},
             "driverName": "${driver.getRoute()}",
@@ -53,25 +59,30 @@ fun Application.module() {
             "breaks": ${driver.getBreaking()},
             "steering": ${driver.getSteering()},
             "host": "${driver.getHost()}:${
-                environment.config.property("ktor.deployment.port").getString()
-            }/${driver.getRoute()}"
+                    environment.config.property("ktor.deployment.port").getString()
+                }/${driver.getRoute()}"
         }
     """.trimIndent()
 
-            launch {
-                val client = HttpClient() {}
-                client.post("${driver.getHost()}:${
-                    environment.config.property("ktor.deployment.port").getString()
-                }/driver") {
-                    contentType(ContentType.Application.Json)
-                    setBody(jsonString)
+                launch {
+                    val client = HttpClient() {}
+                    client.post(
+                        "${driver.getHost()}:${
+                            environment.config.property("ktor.deployment.port").getString()
+                        }/driver"
+                    ) {
+                        contentType(ContentType.Application.Json)
+                        setBody(jsonString)
+                    }
+                    //println("Driver Registration: ${post.status}: ${post.body<String>()}")
                 }
-                //println("Driver Registration: ${post.status}: ${post.body<String>()}")
             }
         }
-    }*/
-    startGameLoop()
-    configureRouting()
+    }
+    if(isServer) {
+        startGameLoop()
+        configureRouting()
+    }
 }
 
 private fun Application.configureRouting(drivers: List<Driver>) {
