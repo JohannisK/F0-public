@@ -34,6 +34,7 @@ dependencies {
     implementation("org.postgresql:postgresql:42.7.5")
     implementation("org.jetbrains.exposed:exposed-core:0.56.0")
     implementation("org.jetbrains.exposed:exposed-jdbc:0.56.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0")
     testImplementation("io.ktor:ktor-server-test-host")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:$kotlin_version")
 }
