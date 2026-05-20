@@ -34,11 +34,9 @@ abstract class Bot(
 
 // Legacy roster — kept for backwards-compatible numbers and liveries.
 object Jane   : Bot(99, "jane",   "#FF0000", "#0000FF", engine = 10, breaking = 0, steering = 0)
-object Joe    : Bot(55, "joe",    "#FFFF00", "#00FFFF", engine = 0,  breaking = 10, steering = 0,
-                    host = "http://johans-macbook-pro.local")
+object Joe    : Bot(55, "joe",    "#FFFF00", "#00FFFF", engine = 0,  breaking = 10, steering = 0)
 object John   : Bot(37, "john",   "#00FF00", "#000000", engine = 0,  breaking = 0,  steering = 10)
-object Max    : Bot( 2, "max",    "#FF0011", "#00FFFF", engine = 4,  breaking = 3,  steering = 3,
-                    host = "http://johans-macbook-pro.local")
+object Max    : Bot( 2, "max",    "#FF0011", "#00FFFF", engine = 4,  breaking = 3,  steering = 3)
 
 // F1-flavoured grid fillers.
 object Lewis  : Bot(44, "lewis",  "#00D2BE", "#000000", engine = 3, breaking = 3, steering = 4)

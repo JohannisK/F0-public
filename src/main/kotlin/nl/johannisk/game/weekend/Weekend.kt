@@ -2,6 +2,8 @@ package nl.johannisk.game.weekend
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import nl.johannisk.game.weekend.phases.FreePractise1
 import nl.johannisk.game.weekend.phases.FreePractise2
 import nl.johannisk.game.weekend.phases.Phase
@@ -24,7 +26,7 @@ object Weekend {
     val current: Phase
         get() = phases[currentIndex]
 
-    val fp1Start = LocalDateTime(2026, 5, 20, 14, 30)
+    val fp1Start = LocalDateTime(2026, 5, 20, 14, 30).toInstant(TimeZone.of("Europe/Amsterdam"))
     /*
     val fp1End = fp1Start + Duration.parse("30s")
     val fp2Start = fp1End + Duration.parse("10s")
