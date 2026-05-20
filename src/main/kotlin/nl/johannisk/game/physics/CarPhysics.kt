@@ -27,8 +27,8 @@ class CarPhysics(private val car: Car) {
         const val LATERAL_FRICTION_MAX = 1.7
 
         private const val SLIPSTREAM_MIN_DISTANCE = 10.0
-        private const val SLIPSTREAM_MAX_DISTANCE = 50.0
-        private const val SLIPSTREAM_DRAG_REDUCTION = 0.25
+        private const val SLIPSTREAM_MAX_DISTANCE = 80.0
+        private const val SLIPSTREAM_DRAG_REDUCTION = 0.35
 
         private const val MIN_VELOCITY_FOR_POWER = 5.0
 

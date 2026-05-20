@@ -29,7 +29,7 @@ fun Application.configureRouting() {
         basic("auth-basic") {
             realm = "F0 Admin"
             validate { credentials ->
-                if (credentials.name == "admin" && credentials.password == "admin") {
+                if (credentials.name == "admin" && credentials.password == "106476164086516498651469cbgf2b62v7q3vc1364q89t7g9fqigcb4i73wfgqi7f") {
                     UserIdPrincipal(credentials.name)
                 } else null
             }

@@ -1,0 +1,443 @@
+openapi: 3.1.0
+info:
+  title: F0 — Admin API (full surface)
+  version: "1.0.0"
+  description: |
+    Every HTTP endpoint exposed by the F0 race server. The admin-protected
+    routes are guarded by HTTP Basic auth (realm `F0 Admin`, default
+    credentials `admin` / `admin` — see `Routing.kt`). Public endpoints are
+    included here verbatim so admins have a single reference.
+servers:
+  - url: http://localhost:8080
+    description: Local dev server (./gradlew run)
+
+security: []   # default: no auth; protected routes opt in per-operation
+
+paths:
+  # ── Public surface (also documented in openapi-public.yml) ────────────────
+  /driver:
+    post:
+      tags: [Public]
+      summary: Register (or re-register) a driver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DriverRequest" }
+      responses:
+        "200":
+          description: Driver accepted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DriverRequest" }
+        "400":
+          description: Validation error.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /api/status:
+    get:
+      tags: [Public]
+      summary: Current weekend phase + timing
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusResponse" }
+
+  /api/standings:
+    get:
+      tags: [Public]
+      summary: Standings for the current phase
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DriverStanding" }
+
+  /api/podium:
+    get:
+      tags: [Public]
+      summary: Podium + honorary mentions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PodiumResponse" }
+
+  /api/fastestLaps/{driver}:
+    get:
+      tags: [Public]
+      summary: Segment speeds for a driver's fastest lap of the weekend
+      parameters:
+        - name: driver
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Map of segment id → speed (m/s). Empty if no completed lap or unknown driver.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: number
+                  format: double
+        "400":
+          description: Missing driver name.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  # ── Admin-only ────────────────────────────────────────────────────────────
+  /track/zandvoort.csv:
+    get:
+      tags: [Admin]
+      summary: Download the Zandvoort track CSV
+      security: [{ basicAuth: [] }]
+      responses:
+        "200":
+          description: CSV file with track segments.
+          content:
+            text/csv:
+              schema: { type: string }
+        "401":
+          description: Missing or wrong credentials.
+        "404":
+          description: Track resource not found on classpath.
+
+  /api/cars:
+    get:
+      tags: [Admin]
+      summary: Snapshot every car's live position
+      description: |
+        Takes both `World.carsGate` and `World.mutex` so the response is
+        consistent within a single tick.
+      security: [{ basicAuth: [] }]
+      responses:
+        "200":
+          description: One entry per registered driver.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CarPosition" }
+        "401":
+          description: Missing or wrong credentials.
+
+  /api/drivers:
+    get:
+      tags: [Admin]
+      summary: List registered drivers with their network details
+      security: [{ basicAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminDriver" }
+        "401":
+          description: Missing or wrong credentials.
+
+  /api/drivers/{name}:
+    delete:
+      tags: [Admin]
+      summary: Remove a driver from the session
+      description: |
+        Drops the driver from track and pit lists and deletes their
+        persisted snapshot from the database. The driver may re-register
+        afterwards if the phase allows it.
+      security: [{ basicAuth: [] }]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted (also returned if the driver did not exist).
+        "400":
+          description: Missing driver name.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "401":
+          description: Missing or wrong credentials.
+
+  /api/weekend/config:
+    get:
+      tags: [Admin]
+      summary: Read the weekend phase boundaries
+      security: [{ basicAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WeekendConfigRequest" }
+        "401":
+          description: Missing or wrong credentials.
+    put:
+      tags: [Admin]
+      summary: Update the weekend phase boundaries
+      description: |
+        Boundaries are ISO-8601 instants. On success the updated config is
+        returned and a snapshot is pushed onto the persist channel.
+      security: [{ basicAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WeekendConfigRequest" }
+      responses:
+        "200":
+          description: Updated config.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WeekendConfigRequest" }
+        "400":
+          description: Validation error.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "401":
+          description: Missing or wrong credentials.
+
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+      description: |
+        HTTP Basic. The realm is `F0 Admin`. The default principal is
+        `admin` / `admin` (configured inline in `Routing.kt`).
+
+  schemas:
+    DriverRequest:
+      type: object
+      required:
+        - driverNumber
+        - driverName
+        - driverPass
+        - livery1
+        - livery2
+        - engine
+        - breaks
+        - steering
+        - host
+      properties:
+        driverNumber: { type: integer, minimum: 2, maximum: 99 }
+        driverName:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: "^[a-zA-Z0-9]+$"
+        driverPass: { type: string, minLength: 3, maxLength: 255 }
+        livery1: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        livery2: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        engine: { type: integer }
+        breaks: { type: integer }
+        steering: { type: integer }
+        host:
+          type: string
+          description: Base URL where the F0 server will reach the driver.
+
+    StatusResponse:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          enum: [PRESEASON, FP1, FP2, Q, R, P]
+        start: { type: string, format: date-time, nullable: true }
+        end: { type: string, format: date-time, nullable: true }
+        totalLaps: { type: integer, nullable: true }
+        currentLap: { type: integer, nullable: true }
+
+    DriverStanding:
+      type: object
+      required: [driverNumber, driverName, livery1, livery2, lapsCompleted]
+      properties:
+        standing: { type: integer, nullable: true }
+        driverNumber: { type: integer }
+        driverName: { type: string }
+        livery1: { type: string }
+        livery2: { type: string }
+        bestLapTimeMs: { type: integer, format: int64, nullable: true }
+        lapsCompleted: { type: integer }
+
+    PodiumResponse:
+      type: object
+      required: [finalized, standings, honoraryMentions]
+      properties:
+        finalized: { type: boolean }
+        standings:
+          type: array
+          items: { $ref: "#/components/schemas/DriverPodiumEntry" }
+        honoraryMentions: { $ref: "#/components/schemas/HonoraryMentions" }
+
+    DriverPodiumEntry:
+      type: object
+      required:
+        - position
+        - driverNumber
+        - driverName
+        - lapsCompleted
+        - bestLapByPhase
+        - lapsByPhase
+        - topSpeed
+        - crashes
+      properties:
+        position: { type: integer }
+        driverNumber: { type: integer }
+        driverName: { type: string }
+        lapsCompleted: { type: integer }
+        bestRaceLapMs: { type: integer, format: int64, nullable: true }
+        bestLapByPhase:
+          type: object
+          additionalProperties: { type: integer, format: int64 }
+        lapsByPhase:
+          type: object
+          additionalProperties: { type: integer }
+        topSpeed: { type: number, format: double }
+        crashes: { type: integer }
+
+    HonoraryMentions:
+      type: object
+      properties:
+        topSpeed:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/TopSpeedMention" }]
+        bestLap:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/BestLapMention" }]
+        mostCrashes:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/CrashMention" }]
+        cleanestDriver:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/CleanestDriverMention" }]
+
+    TopSpeedMention:
+      type: object
+      required: [driverName, driverNumber, topSpeed]
+      properties:
+        driverName: { type: string }
+        driverNumber: { type: integer }
+        topSpeed: { type: number, format: double }
+
+    BestLapMention:
+      type: object
+      required: [driverName, driverNumber, phase, lapTimeMs]
+      properties:
+        driverName: { type: string }
+        driverNumber: { type: integer }
+        phase: { type: string, enum: [PRESEASON, FP1, FP2, Q, R, P] }
+        lapTimeMs: { type: integer, format: int64 }
+
+    CrashMention:
+      type: object
+      required: [driverName, driverNumber, crashes]
+      properties:
+        driverName: { type: string }
+        driverNumber: { type: integer }
+        crashes: { type: integer }
+
+    CleanestDriverMention:
+      type: object
+      required: [driverName, driverNumber, crashes]
+      properties:
+        driverName: { type: string }
+        driverNumber: { type: integer }
+        crashes: { type: integer }
+
+    CarPosition:
+      type: object
+      required:
+        - driverName
+        - driverNumber
+        - livery1
+        - livery2
+        - lane
+        - position
+        - segment
+        - positionInSegment
+        - speed
+      properties:
+        driverName: { type: string }
+        driverNumber: { type: integer }
+        livery1: { type: string }
+        livery2: { type: string }
+        lane:
+          type: integer
+          description: "-2 = gravel-inside, -1, 0 = racing line, 1, 2 = pit lane."
+        position:
+          type: number
+          format: double
+          description: Distance along the car's current lane in metres.
+        segment:
+          type: integer
+          description: Segment id, 0..426 on Zandvoort.
+        positionInSegment:
+          type: number
+          format: double
+          description: Distance into the current segment in metres.
+        speed:
+          type: number
+          format: double
+          description: Current speed in m/s.
+
+    AdminDriver:
+      type: object
+      required: [name, host, driverNumber, sourceAddress, resolvedIps]
+      properties:
+        name: { type: string }
+        host:
+          type: string
+          description: Base URL the server polls for this driver.
+        driverNumber: { type: integer }
+        sourceAddress:
+          type: string
+          description: Remote address that submitted the /driver registration.
+        resolvedIps:
+          type: array
+          items: { type: string }
+          description: IP addresses the host name resolves to.
+
+    WeekendConfigRequest:
+      type: object
+      required:
+        - fp1Start
+        - fp1End
+        - fp2Start
+        - fp2End
+        - qStart
+        - qEnd
+        - rStart
+        - rLaps
+      properties:
+        fp1Start: { type: string, format: date-time }
+        fp1End: { type: string, format: date-time }
+        fp2Start: { type: string, format: date-time }
+        fp2End: { type: string, format: date-time }
+        qStart: { type: string, format: date-time }
+        qEnd: { type: string, format: date-time }
+        rStart: { type: string, format: date-time }
+        rLaps:
+          type: integer
+          description: Number of laps in the race phase.
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }

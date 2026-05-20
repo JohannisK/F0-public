@@ -128,6 +128,7 @@ private fun tickStunAndMaybeSteer(driver: Driver) {
             stats.lane = newLane
             stats.speed *= LANE_CHANGE_SPEED_FACTOR
             stats.steerCooldown = STEER_COOLDOWN_TICKS
+            stats.steer = 0
         }
     }
 }
