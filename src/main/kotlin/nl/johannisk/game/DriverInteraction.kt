@@ -2,8 +2,8 @@ package nl.johannisk.game
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -26,6 +26,11 @@ private val log = LoggerFactory.getLogger("ClientInteraction")
 private val client = HttpClient {
     install(ContentNegotiation) {
         json()
+    }
+    install(HttpTimeout) {
+        requestTimeoutMillis = GameConfig.REQUEST_TIMEOUT_MILLIS
+        connectTimeoutMillis = GameConfig.REQUEST_TIMEOUT_MILLIS
+        socketTimeoutMillis = GameConfig.REQUEST_TIMEOUT_MILLIS
     }
     expectSuccess = true
 }
@@ -101,7 +106,6 @@ private suspend inline fun <reified T> poll(driver: Driver, path: String, body: 
         val response: T = client.post("${driver.host.removeSuffix("/")}/$path") {
             contentType(ContentType.Application.Json)
             setBody(body)
-            timeout { requestTimeoutMillis = GameConfig.REQUEST_TIMEOUT_MILLIS }
         }.body()
         driver.errorCount = 0
         response
@@ -114,9 +118,7 @@ private suspend inline fun <reified T> poll(driver: Driver, path: String, body: 
 
 private suspend fun heartbeat(driver: Driver) {
     try {
-        client.get("${driver.host.removeSuffix("/")}/heartbeat") {
-            timeout { requestTimeoutMillis = GameConfig.REQUEST_TIMEOUT_MILLIS }
-        }
+        client.get("${driver.host.removeSuffix("/")}/heartbeat")
         driver.errorCount = 0
     } catch (e: Exception) {
         driver.errorCount++

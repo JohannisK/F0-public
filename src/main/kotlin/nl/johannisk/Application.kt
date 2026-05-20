@@ -7,8 +7,11 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.*
+import io.ktor.server.application.install
 import io.ktor.server.netty.EngineMain
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
@@ -29,7 +32,7 @@ import nl.johannisk.game.startGameLoop
 import nl.johannisk.game.startPersistWorker
 import kotlin.collections.forEach
 
-val isServer = true
+val isServer = false
 val isClient = !isServer
 
 fun main(args: Array<String>) {
@@ -67,9 +70,9 @@ fun Application.module() {
                 launch {
                     val client = HttpClient() {}
                     client.post(
-                        "${driver.getHost()}:${
+                       /* "${driver.getHost()}:${
                             environment.config.property("ktor.deployment.port").getString()
-                        }/driver"
+                        }*/"http://192.168.1.37:8080/driver"
                     ) {
                         contentType(ContentType.Application.Json)
                         setBody(jsonString)
@@ -86,6 +89,9 @@ fun Application.module() {
 }
 
 private fun Application.configureRouting(drivers: List<Driver>) {
+    install(ContentNegotiation) {
+        json()
+    }
     routing {
         drivers.forEach { driver ->
             route(driver.getRoute()) {
