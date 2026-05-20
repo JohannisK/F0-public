@@ -30,7 +30,7 @@ import nl.johannisk.game.startPersistWorker
 import kotlin.collections.forEach
 
 val isServer = true
-val isClient = false
+val isClient = !isServer
 
 fun main(args: Array<String>) {
     EngineMain.main(args)

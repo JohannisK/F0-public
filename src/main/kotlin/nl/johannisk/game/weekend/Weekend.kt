@@ -26,7 +26,7 @@ object Weekend {
     val current: Phase
         get() = phases[currentIndex]
 
-    val fp1Start = LocalDateTime(2026, 5, 20, 14, 30).toInstant(TimeZone.UTC)
+    val fp1Start = LocalDateTime(2026, 5, 20, 14, 30).toInstant(TimeZone.of("Europe/Amsterdam"))
     /*
     val fp1End = fp1Start + Duration.parse("30s")
     val fp2Start = fp1End + Duration.parse("10s")
