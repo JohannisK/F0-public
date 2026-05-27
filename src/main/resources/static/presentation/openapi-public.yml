@@ -4,11 +4,10 @@ info:
   version: "1.0.0"
   description: |
     Endpoints on the F0 race server that anyone can call without
-    authentication. Used by the live track viewer, the podium page and by
+    authentication. Used by the live track viewer and by
     drivers when they (re)register themselves with the server.
 servers:
-  - url: http://localhost:8080
-    description: Local dev server (./gradlew run)
+  - url: http://192.168.1.23:8080
 
 paths:
   /driver:
@@ -17,7 +16,7 @@ paths:
       description: |
         A driver advertises itself to the server. The server validates the
         payload, resolves the host, and starts polling that host at every
-        tick the current phase allows (`canRegister == true`).
+        tick.
 
         On success the server echoes the request body back with status 200.
         On validation failure status 400 is returned with `{ "error": "..." }`.
@@ -65,20 +64,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/DriverStanding"
-
-  /api/podium:
-    get:
-      summary: Podium + honorary mentions
-      description: |
-        `finalized` is `true` only when the weekend has entered the `Podium`
-        phase. Until then this returns the live race standings.
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PodiumResponse"
 
   /api/fastestLaps/{driver}:
     get:
@@ -215,117 +200,6 @@ components:
           nullable: true
         lapsCompleted:
           type: integer
-
-    PodiumResponse:
-      type: object
-      required: [finalized, standings, honoraryMentions]
-      properties:
-        finalized:
-          type: boolean
-          description: True once the weekend is in the Podium phase.
-        standings:
-          type: array
-          items:
-            $ref: "#/components/schemas/DriverPodiumEntry"
-        honoraryMentions:
-          $ref: "#/components/schemas/HonoraryMentions"
-
-    DriverPodiumEntry:
-      type: object
-      required:
-        - position
-        - driverNumber
-        - driverName
-        - lapsCompleted
-        - bestLapByPhase
-        - lapsByPhase
-        - topSpeed
-        - crashes
-      properties:
-        position:
-          type: integer
-        driverNumber:
-          type: integer
-        driverName:
-          type: string
-        lapsCompleted:
-          type: integer
-        bestRaceLapMs:
-          type: integer
-          format: int64
-          nullable: true
-        bestLapByPhase:
-          type: object
-          additionalProperties:
-            type: integer
-            format: int64
-          description: Phase key → fastest lap time in ms.
-        lapsByPhase:
-          type: object
-          additionalProperties:
-            type: integer
-          description: Phase key → laps completed in that phase.
-        topSpeed:
-          type: number
-          format: double
-          description: Maximum speed over the weekend, m/s.
-        crashes:
-          type: integer
-
-    HonoraryMentions:
-      type: object
-      properties:
-        topSpeed:
-          nullable: true
-          allOf:
-            - $ref: "#/components/schemas/TopSpeedMention"
-        bestLap:
-          nullable: true
-          allOf:
-            - $ref: "#/components/schemas/BestLapMention"
-        mostCrashes:
-          nullable: true
-          allOf:
-            - $ref: "#/components/schemas/CrashMention"
-        cleanestDriver:
-          nullable: true
-          allOf:
-            - $ref: "#/components/schemas/CleanestDriverMention"
-
-    TopSpeedMention:
-      type: object
-      required: [driverName, driverNumber, topSpeed]
-      properties:
-        driverName: { type: string }
-        driverNumber: { type: integer }
-        topSpeed: { type: number, format: double }
-
-    BestLapMention:
-      type: object
-      required: [driverName, driverNumber, phase, lapTimeMs]
-      properties:
-        driverName: { type: string }
-        driverNumber: { type: integer }
-        phase:
-          type: string
-          enum: [PRESEASON, FP1, FP2, Q, R, P]
-        lapTimeMs: { type: integer, format: int64 }
-
-    CrashMention:
-      type: object
-      required: [driverName, driverNumber, crashes]
-      properties:
-        driverName: { type: string }
-        driverNumber: { type: integer }
-        crashes: { type: integer }
-
-    CleanestDriverMention:
-      type: object
-      required: [driverName, driverNumber, crashes]
-      properties:
-        driverName: { type: string }
-        driverNumber: { type: integer }
-        crashes: { type: integer }
 
     ErrorResponse:
       type: object
