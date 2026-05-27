@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: f0
       POSTGRES_USER: f0
-      POSTGRES_PASSWORD: f0
+      POSTGRES_PASSWORD: f0-848235826867458726358265rwrfeuyvcq34iuyvfujvjqvc4fvrauvgjagchfjvrhda
     ports:
       - "5433:5432"
     volumes:

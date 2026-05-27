@@ -123,11 +123,13 @@ private fun tickStunAndMaybeSteer(driver: Driver) {
     if (!locked) {
         stats.collided = 0
         if (stats.steer != 0) {
-            val newLane = stats.lane + stats.steer
-            stats.position = track.convertPosition(stats.lane, stats.position, newLane)
-            stats.lane = newLane
-            stats.speed *= LANE_CHANGE_SPEED_FACTOR
-            stats.steerCooldown = STEER_COOLDOWN_TICKS
+            val newLane = (stats.lane + stats.steer).coerceIn(-2, 2)
+            if (newLane != stats.lane) {
+                stats.position = track.convertPosition(stats.lane, stats.position, newLane)
+                stats.lane = newLane
+                stats.speed *= LANE_CHANGE_SPEED_FACTOR
+                stats.steerCooldown = STEER_COOLDOWN_TICKS
+            }
             stats.steer = 0
         }
     }

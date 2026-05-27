@@ -8,4 +8,4 @@ ktor:
 database:
   url: "$DATABASE_URL:jdbc:postgresql://localhost:5433/f0"
   user: "$DATABASE_USER:f0"
-  password: "$DATABASE_PASSWORD:f0"
+  password: "$DATABASE_PASSWORD:f0-848235826867458726358265rwrfeuyvcq34iuyvfujvjqvc4fvrauvgjagchfjvrhda"

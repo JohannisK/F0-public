@@ -1,0 +1,247 @@
+openapi: 3.1.0
+info:
+  title: F0 — Driver API (you implement this)
+  version: "1.0.0"
+  description: |
+    **You are the driver.** Your software runs an HTTP server, and the F0
+    race server calls *you* once per tick to ask what your car should do.
+
+    This document describes the endpoints **you must host** on the `host`
+    URL you registered with `POST /driver` on the race server.
+
+    Tick cadence: the race server polls every 250ms.
+
+    Request timeout: the server gives up after 200ms. If you time out, the server
+    keeps your previous action.
+
+servers:
+  - url: http://your-driver.example:9000
+    description: |
+      Your driver's HTTP server. Whatever you put in the `host` field of
+      `POST /driver` (e.g. `http://10.0.0.5:9000`) is the base URL the
+      race server will use to call the paths below.
+
+paths:
+  /drive:
+    post:
+      summary: Tell the server what your car should do this tick
+      description: |
+        Called every tick your car is on track (i.e. not in the pit) while
+        the current phase is playing. The body is your `DriverView`
+        for this tick — your local situation, a window of upcoming track,
+        and every other car within range. Respond with the inputs you want
+        applied at the next physics step.
+
+        Keep it fast: blow the timeout and the server reuses your previous
+        action.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DriverView" }
+      responses:
+        "200":
+          description: Your action for this tick.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DriverAction" }
+
+  /pit:
+    post:
+      summary: Tell the server whether you want to leave the pit
+      description: |
+        Called every tick your car is in the pit. The body is a `PitView`
+        with everyone on track and everyone in the pit; respond whether
+        you want out. Setting `leavePit: true` make you leave the pit a.s.a.p
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PitView" }
+      responses:
+        "200":
+          description: Your pit-decision for this tick.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PitAction" }
+
+  /heartbeat:
+    get:
+      summary: Liveness ping during inactive phases
+      description: |
+        Called every tick the current phase does **not** advance physics
+        (e.g. between sessions or after the race has finished). You don't
+        need to return any payload — any 2xx is fine.
+      responses:
+        "200":
+          description: Ack — body is ignored.
+
+components:
+  schemas:
+    DriverView:
+      type: object
+      description: Everything the race server tells you about your car and surroundings this tick.
+      required:
+        - order
+        - driverNumber
+        - pedal
+        - steer
+        - speed
+        - lane
+        - crashed
+        - segments
+        - cars
+      properties:
+        order:
+          type: integer
+          description: Evaluation order. Cars with a lower order move before you, cars with a higher order move after you.
+        driverNumber:
+          type: integer
+          description: Your own car number.
+        pedal:
+          type: integer
+          minimum: -5
+          maximum: 5
+          description: |
+            The current pedal value of your car..
+            Positive = throttle, negative = brake.
+        steer:
+          type: integer
+          description: The current steer value of your car.
+        speed:
+          type: number
+          format: double
+          description: Your current speed in km/h.
+        lane:
+          type: integer
+          enum: [-2, -1, 0, 1, 2]
+          description: Your current lane.
+        crashed:
+          type: boolean
+          description: |
+            True while you are stunned — either a corner crash (`crashed`
+            counter > 0 on the server) or a car-on-car collision in a
+            phase with `collisions == true`. While true your steering is
+            locked.
+        segments:
+          type: object
+          description: |
+            Window of upcoming + recent track segments. Outer key is the
+            **offset from your current segment** (`-10`..`+20`, where `0`
+            is the segment you are on). Inner key is `lane` (string-encoded
+            integer in `-2..+2`). Same segment ids exist on every lane.
+          additionalProperties:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/Lane"
+        cars:
+          type: array
+          description: Every other car visible in the segment window.
+          items: { $ref: "#/components/schemas/CarInView" }
+
+    Lane:
+      type: object
+      description: A single (segment, lane) cell of the upcoming track.
+      required: [radius, distance]
+      properties:
+        radius:
+          type: number
+          format: double
+          description: |
+            Curvature radius for this lane on this segment. Positive =
+            curves left, negative = right, very large absolute
+            values ≈ straight. Used for cornering limits.
+        distance:
+          type: number
+          format: double
+          description: |
+            **Signed** distance from you to the **start** of this segment,
+            measured along **your** lane. Negative = behind you. At offset 0 it is
+            `-(distance already travelled into your current segment)`.
+
+    CarInView:
+      type: object
+      required: [order, driverNumber, braking, speed, lane, distance]
+      properties:
+        order:
+          type: integer
+          description: Their evaluation order.
+        driverNumber: { type: integer }
+        braking:
+          type: boolean
+          description: True if their last applied pedal was negative.
+        speed:
+          type: number
+          format: double
+          description: Their current speed in m/s.
+        lane:
+          type: integer
+          enum: [-2, -1, 0, 1, 2]
+          description: Their lane.
+        distance:
+          type: number
+          format: double
+          description: |
+            Signed along-track distance from you to them. Negative =
+            behind you.
+
+    DriverAction:
+      type: object
+      description: Your inputs for the next physics step.
+      required: [pedal, steer, enterPit]
+      properties:
+        pedal:
+          type: integer
+          minimum: -5
+          maximum: 5
+          description: |
+            Positive = throttle (0..5), negative = brake (0..-5).
+        steer:
+          type: integer
+          enum: [-1, 0, 1]
+          description: |
+            `-1` = move one lane left, `0` = hold lane, `+1` = move one
+            lane right.
+        enterPit:
+          type: boolean
+          description: |
+            Set true to immediately enter the pit. Not possible during the race.
+
+    PitView:
+      type: object
+      description: What the race server tells you while your car is in the pit.
+      required: [carsOnTrack, carsInPit]
+      properties:
+        carsOnTrack:
+          type: array
+          items: { $ref: "#/components/schemas/CarOnTrack" }
+        carsInPit:
+          type: array
+          items: { $ref: "#/components/schemas/CarInPit" }
+
+    CarOnTrack:
+      type: object
+      required: [driverNumber, lane, position, speed]
+      properties:
+        driverNumber: { type: integer }
+        lane: { type: integer, enum: [-2, -1, 0, 1, 2] }
+        position:
+          type: number
+          format: double
+          description: Their absolute distance along their own lane, metres.
+        speed: { type: number, format: double }
+
+    CarInPit:
+      type: object
+      required: [order, driverNumber]
+      properties:
+        order: { type: integer }
+        driverNumber: { type: integer }
+
+    PitAction:
+      type: object
+      required: [leavePit]
+      properties:
+        leavePit:
+          type: boolean
+          description: True to rejoin the track on the next tick.

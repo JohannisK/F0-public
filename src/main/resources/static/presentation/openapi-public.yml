@@ -1,0 +1,334 @@
+openapi: 3.1.0
+info:
+  title: F0 — Public API
+  version: "1.0.0"
+  description: |
+    Endpoints on the F0 race server that anyone can call without
+    authentication. Used by the live track viewer, the podium page and by
+    drivers when they (re)register themselves with the server.
+servers:
+  - url: http://localhost:8080
+    description: Local dev server (./gradlew run)
+
+paths:
+  /driver:
+    post:
+      summary: Register (or re-register) a driver
+      description: |
+        A driver advertises itself to the server. The server validates the
+        payload, resolves the host, and starts polling that host at every
+        tick the current phase allows (`canRegister == true`).
+
+        On success the server echoes the request body back with status 200.
+        On validation failure status 400 is returned with `{ "error": "..." }`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverRequest"
+      responses:
+        "200":
+          description: Driver accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverRequest"
+        "400":
+          description: Validation error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/status:
+    get:
+      summary: Current weekend phase + timing
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResponse"
+
+  /api/standings:
+    get:
+      summary: Standings for the current phase
+      description: Returns the standings list of whatever phase the weekend is in right now.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DriverStanding"
+
+  /api/podium:
+    get:
+      summary: Podium + honorary mentions
+      description: |
+        `finalized` is `true` only when the weekend has entered the `Podium`
+        phase. Until then this returns the live race standings.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PodiumResponse"
+
+  /api/fastestLaps/{driver}:
+    get:
+      summary: Segment-by-segment speeds for a driver's fastest lap of the weekend
+      parameters:
+        - name: driver
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The driver's name (case-sensitive).
+      responses:
+        "200":
+          description: |
+            Map of segment id (0..426 on Zandvoort) to speed in m/s on that
+            segment during the driver's fastest lap of the weekend. Empty
+            object if the driver has no completed lap yet, or the driver
+            does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: number
+                  format: double
+        "400":
+          description: Missing driver name.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    DriverRequest:
+      type: object
+      required:
+        - driverNumber
+        - driverName
+        - driverPass
+        - livery1
+        - livery2
+        - engine
+        - breaks
+        - steering
+        - host
+      properties:
+        driverNumber:
+          type: integer
+          minimum: 1
+          maximum: 99
+          description: Car number.
+        driverName:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: "^[a-zA-Z0-9]+$"
+          description: Alphanumeric, may not be `admin`.
+        driverPass:
+          type: string
+          minLength: 3
+          maxLength: 255
+        livery1:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+          example: "#FF0000"
+        livery2:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+          example: "#00FF00"
+        engine:
+          type: integer
+          description: Engine stat (`engine + breaks + steering` must equal 10).
+        breaks:
+          type: integer
+          description: Brakes stat (`engine + breaks + steering` must equal 10).
+        steering:
+          type: integer
+          description: Steering stat (`engine + breaks + steering` must equal 10).
+        host:
+          type: string
+          description: |
+            Base URL where the F0 server will reach the driver, e.g.
+            `http://10.0.0.5:9000`. The server will POST `/drive`,
+            POST `/pit` and GET `/heartbeat` against this host.
+          example: "http://my-driver.local:9000"
+
+    StatusResponse:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          enum: [PRESEASON, FP1, FP2, Q, R, P]
+          description: Phase identifier on the wire.
+        start:
+          type: string
+          format: date-time
+          nullable: true
+          description: ISO-8601 instant the phase started, if known.
+        end:
+          type: string
+          format: date-time
+          nullable: true
+          description: ISO-8601 instant the phase ends, if time-bound.
+        totalLaps:
+          type: integer
+          nullable: true
+          description: Only set for the Race phase.
+        currentLap:
+          type: integer
+          nullable: true
+          description: Only set for the Race phase.
+
+    DriverStanding:
+      type: object
+      required: [driverNumber, driverName, livery1, livery2, lapsCompleted]
+      properties:
+        standing:
+          type: integer
+          nullable: true
+          description: Position in the phase. `null` for drivers without a valid time/lap.
+        driverNumber:
+          type: integer
+        driverName:
+          type: string
+        livery1:
+          type: string
+        livery2:
+          type: string
+        bestLapTimeMs:
+          type: integer
+          format: int64
+          nullable: true
+        lapsCompleted:
+          type: integer
+
+    PodiumResponse:
+      type: object
+      required: [finalized, standings, honoraryMentions]
+      properties:
+        finalized:
+          type: boolean
+          description: True once the weekend is in the Podium phase.
+        standings:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverPodiumEntry"
+        honoraryMentions:
+          $ref: "#/components/schemas/HonoraryMentions"
+
+    DriverPodiumEntry:
+      type: object
+      required:
+        - position
+        - driverNumber
+        - driverName
+        - lapsCompleted
+        - bestLapByPhase
+        - lapsByPhase
+        - topSpeed
+        - crashes
+      properties:
+        position:
+          type: integer
+        driverNumber:
+          type: integer
+        driverName:
+          type: string
+        lapsCompleted:
+          type: integer
+        bestRaceLapMs:
+          type: integer
+          format: int64
+          nullable: true
+        bestLapByPhase:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+          description: Phase key → fastest lap time in ms.
+        lapsByPhase:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Phase key → laps completed in that phase.
+        topSpeed:
+          type: number
+          format: double
+          description: Maximum speed over the weekend, m/s.
+        crashes:
+          type: integer
+
+    HonoraryMentions:
+      type: object
+      properties:
+        topSpeed:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/TopSpeedMention"
+        bestLap:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/BestLapMention"
+        mostCrashes:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/CrashMention"
+        cleanestDriver:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/CleanestDriverMention"
+
+    TopSpeedMention:
+      type: object
+      required: [driverName, driverNumber, topSpeed]
+      properties:
+        driverName: { type: string }
+        driverNumber: { type: integer }
+        topSpeed: { type: number, format: double }
+
+    BestLapMention:
+      type: object
+      required: [driverName, driverNumber, phase, lapTimeMs]
+      properties:
+        driverName: { type: string }
+        driverNumber: { type: integer }
+        phase:
+          type: string
+          enum: [PRESEASON, FP1, FP2, Q, R, P]
+        lapTimeMs: { type: integer, format: int64 }
+
+    CrashMention:
+      type: object
+      required: [driverName, driverNumber, crashes]
+      properties:
+        driverName: { type: string }
+        driverNumber: { type: integer }
+        crashes: { type: integer }
+
+    CleanestDriverMention:
+      type: object
+      required: [driverName, driverNumber, crashes]
+      properties:
+        driverName: { type: string }
+        driverNumber: { type: integer }
+        crashes: { type: integer }
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }

@@ -119,8 +119,8 @@ components:
           description: Your own car number (echo, useful when multiplexing).
         pedal:
           type: integer
-          minimum: -100
-          maximum: 100
+          minimum: -5
+          maximum: 5
           description: |
             The pedal value the server applied to your car *last* tick.
             Positive = throttle, negative = brake.
@@ -130,7 +130,7 @@ components:
         speed:
           type: number
           format: double
-          description: Your current speed in m/s.
+          description: Your current speed in km/h.
         lane:
           type: integer
           enum: [-2, -1, 0, 1, 2]
@@ -213,10 +213,10 @@ components:
       properties:
         pedal:
           type: integer
-          minimum: -100
-          maximum: 100
+          minimum: -5
+          maximum: 5
           description: |
-            Positive = throttle (0..100), negative = brake (0..-100).
+            Positive = throttle (0..5), negative = brake (0..-5).
             Effect of throttle scales with your `engine` stat; effect of
             brake with your `breaks` stat.
         steer:

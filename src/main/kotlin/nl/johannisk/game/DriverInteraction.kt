@@ -76,8 +76,8 @@ suspend fun pollDrivers() = coroutineScope {
         val trackPolls = World.driversOnTrack.map { driver ->
             async {
                 poll<DriverAction>(driver, "drive", DriverView.build(driver, overview))?.let { action ->
-                    driver.car.driveStats.pedal = action.pedal
-                    driver.car.driveStats.steer = action.steer
+                    driver.car.driveStats.pedal = action.pedal.coerceIn(-5, 5)
+                    driver.car.driveStats.steer = action.steer.coerceIn(-1, 1)
                     driver.car.driveStats.inPit = action.enterPit
                 }
             }

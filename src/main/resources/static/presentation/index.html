@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F0 — Driver Guide</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.2.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.2.1/theme/black.min.css" id="theme">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.2.1/plugin/highlight/monokai.min.css">
+  <style>
+    :root {
+      /* Nord palette */
+      --nord0: #2e3440; --nord1: #3b4252; --nord2: #434c5e; --nord3: #4c566a;
+      --nord4: #d8dee9; --nord5: #e5e9f0; --nord6: #eceff4;
+      --nord7: #8fbcbb; --nord8: #88c0d0; --nord9: #81a1c1; --nord10: #5e81ac;
+      --nord11: #bf616a; --nord12: #d08770; --nord13: #ebcb8b;
+      --nord14: #a3be8c; --nord15: #b48ead;
+    }
+
+    .reveal {
+      font-family: 'Fira Sans', 'Segoe UI', sans-serif;
+    }
+
+    .reveal, body {
+      background: var(--nord0);
+      color: var(--nord4);
+    }
+    .reveal h1, .reveal h2, .reveal h3 { color: var(--nord8); }
+    .reveal a { color: var(--nord9); }
+    .reveal code { color: var(--nord13); }
+    .reveal pre code { background: var(--nord1); }
+
+    /* Top bar */
+    .top-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 24px;
+      background: linear-gradient(90deg, var(--nord0), var(--nord1));
+      border-bottom: 2px solid var(--nord11);
+      font-family: 'Fira Code', monospace;
+      font-size: 0.75rem;
+      transition: opacity 0.3s;
+    }
+    .top-bar.hidden { opacity: 0; pointer-events: none; }
+    .top-bar-title {
+      color: var(--nord11);
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    .top-bar-links { display: flex; gap: 18px; }
+    .top-bar-links a {
+      color: var(--nord8);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .top-bar-links a:hover { color: var(--nord11); }
+
+    /* Title slide */
+    .title-slide {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      background: #000;
+    }
+    .title-slide img {
+      max-width: 90%;
+      max-height: 80%;
+      object-fit: contain;
+    }
+    .title-slide .tagline {
+      margin-top: 1rem;
+      font-size: 1.2rem;
+      color: rgba(255,255,255,0.7);
+      font-weight: 300;
+    }
+
+    /* Two-column layout */
+    .two-cols {
+      display: flex;
+      gap: 2rem;
+      text-align: left;
+      width: 100%;
+    }
+    .two-cols .col { flex: 1; }
+
+    /* Table styling */
+    .reveal table {
+      font-size: 0.45em;
+      border-collapse: collapse;
+      width: 100%;
+      margin: 0;
+    }
+    .reveal table th {
+      background: var(--nord2);
+      color: var(--nord8);
+      padding: 4px 8px;
+      text-align: left;
+    }
+    .reveal table td {
+      padding: 3px 8px;
+      border-bottom: 1px solid var(--nord2);
+    }
+    .reveal table code {
+      font-size: 0.95em;
+    }
+
+    /* Callout boxes */
+    .callout {
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 0.42em;
+      margin-top: 8px;
+    }
+    .callout.warn {
+      background: rgba(191,97,106,0.15);
+      border: 1px solid rgba(191,97,106,0.4);
+    }
+    .callout.info {
+      background: rgba(94,129,172,0.15);
+      border: 1px solid rgba(94,129,172,0.4);
+    }
+
+    /* Code blocks */
+    .reveal pre {
+      width: 100%;
+      font-size: 0.42em;
+      box-shadow: none;
+    }
+    .reveal pre code {
+      padding: 12px 16px;
+      border-radius: 6px;
+      max-height: 500px;
+    }
+
+    /* Slide headings */
+    .reveal .slides section h2 {
+      font-size: 1.3em;
+      margin-bottom: 0.5em;
+    }
+    .reveal .slides section h3 {
+      font-size: 0.9em;
+      margin-bottom: 0.3em;
+    }
+
+    /* Hint text */
+    .hint {
+      font-size: 0.5em;
+      color: var(--nord3);
+      margin-top: 1em;
+    }
+    .hint strong { color: var(--nord4); }
+  </style>
+</head>
+<body>
+
+<div class="top-bar hidden" id="topbar">
+  <span class="top-bar-title">F0 — Driver Guide</span>
+  <div class="top-bar-links">
+    <a href="/presentation/openapi-driver.yml" download>&#128229; Driver API spec</a>
+    <a href="/presentation/openapi-public.yml" download>&#128229; Public API spec</a>
+  </div>
+</div>
+
+<div class="reveal">
+  <div class="slides">
+
+    <!-- Slide 1: Title -->
+    <section data-background-color="#000000" data-topbar="hide">
+      <div class="title-slide">
+        <img src="/presentation/frontpage.png" alt="F0 logo" />
+        <div class="tagline">Build a driver. Race the circuit. Beat everyone.</div>
+      </div>
+    </section>
+
+    <!-- Slide 2: Registration -->
+    <section>
+      <div class="two-cols">
+        <div class="col">
+          <h2>1. Register your driver</h2>
+          <p style="font-size:0.55em; color:var(--nord4);">Send a <code>POST</code> to the race server to enter:</p>
+          <pre><code class="language-bash" data-trim>
+curl -X POST http://&lt;race-server&gt;/driver \
+  -H "Content-Type: application/json" \
+  -d '{
+    "driverNumber": 42,
+    "driverName": "Arthur",
+    "driverPass": "Dent",
+    "livery1": "#FF0000",
+    "livery2": "#00FF00",
+    "engine": 4,
+    "breaks": 3,
+    "steering": 3,
+    "host": "http://&lt;your-ip&gt;:&lt;port&gt;"
+  }'
+          </code></pre>
+          <div class="hint">Full spec &rarr; download <strong>Public API spec</strong> from the top bar.</div>
+        </div>
+        <div class="col">
+          <h3>Field rules</h3>
+          <table>
+            <thead><tr><th>Field</th><th>Constraint</th></tr></thead>
+            <tbody>
+              <tr><td><code>driverNumber</code></td><td>1 – 99</td></tr>
+              <tr><td><code>driverName</code></td><td>3-50 chars, alphanumeric</td></tr>
+              <tr><td><code>driverPass</code></td><td>3-255 chars</td></tr>
+              <tr><td><code>livery1/2</code></td><td>Hex colour <code>#RRGGBB</code></td></tr>
+              <tr><td><code>engine</code></td><td>Integer</td></tr>
+              <tr><td><code>breaks</code></td><td>Integer</td></tr>
+              <tr><td><code>steering</code></td><td>Integer</td></tr>
+              <tr><td><code>host</code></td><td>Reachable URL</td></tr>
+            </tbody>
+          </table>
+          <div class="callout warn">&#9888;&#65039; <code>engine + breaks + steering</code> must equal <strong>10</strong></div>
+          <div class="callout info">&#128161; <code>host</code> is where the F0 server will call <em>your</em> driver — make sure it's reachable from the race server's network.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 3: The weekend -->
+    <section>
+      <h2>2. The race weekend</h2>
+      <p style="font-size:0.55em; color:var(--nord4);">A weekend has 6 phases, played in order:</p>
+
+      <table>
+        <thead><tr><th>Phase</th><th>Collisions</th><th>Register</th><th>Modify car</th><th>Pit</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Pre-Season</strong></td><td>-</td><td>&#10004;</td><td>&#10004;</td><td>-</td></tr>
+          <tr><td><strong>Free Practice 1</strong></td><td>&#10008;</td><td>&#10004;</td><td>&#10004;</td><td>&#10004;</td></tr>
+          <tr><td><strong>Free Practice 2</strong></td><td>&#10004;</td><td>&#10004;</td><td>&#10004;</td><td>&#10004;</td></tr>
+          <tr><td><strong>Qualifying</strong></td><td>&#10004;</td><td>&#10008;</td><td>&#10008;</td><td>&#10004;</td></tr>
+          <tr><td><strong>Race</strong></td><td>&#10004;</td><td>&#10008;</td><td>&#10008;</td><td>&#10008;</td></tr>
+          <tr><td><strong>Podium</strong></td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout info">&#128161; Check the current phase via <code>GET /api/status</code> — it returns the phase <code>key</code>, start/end times, and lap count during the race.</div>
+      <div class="callout warn">&#9888;&#65039; Registration closes after FP2 — make sure you're registered before Qualifying starts!</div>
+    </section>
+
+    <!-- Slide 4: Calls overview -->
+    <section>
+      <h2>3. All endpoints overview</h2>
+      <p style="font-size:0.55em; color:var(--nord4);">The race server calls <em>you</em> every tick. Which endpoint depends on your car's state:</p>
+
+      <table>
+        <thead><tr><th>Endpoint</th><th>Method</th><th>When</th><th>You respond with</th></tr></thead>
+        <tbody>
+          <tr><td><code>/heartbeat</code></td><td>GET</td><td>Between sessions</td><td>Any <code>2xx</code></td></tr>
+          <tr><td><code>/pit</code></td><td>POST</td><td>Your car is in the pit</td><td><code>PitAction</code></td></tr>
+          <tr><td><code>/drive</code></td><td>POST</td><td>Your car is on track</td><td><code>DriverAction</code></td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn">&#9888;&#65039; Respond within <strong>200ms</strong> or the server reuses your last action.</div>
+    </section>
+
+    <!-- Slide 5: Heartbeat -->
+    <section>
+      <h2>4. Heartbeat</h2>
+      <p style="font-size:0.55em; color:var(--nord4);">Between sessions the race server pings your driver:</p>
+
+      <pre><code class="language-http" data-trim>
+GET /heartbeat HTTP/1.1
+      </code></pre>
+
+      <p style="font-size:0.55em; color:var(--nord4);">Just return any <code>2xx</code> response. The body is ignored.</p>
+
+      <div class="callout info">&#128161; Depending on timing, this may be the first call your server receives after registering. It's the simplest endpoint — a good one to start with.</div>
+      <div class="callout warn">&#9888;&#65039; A driver without a heartbeat is a dead driver.</div>
+    </section>
+
+    <!-- Slide 6: The pit -->
+    <section>
+      <div class="two-cols">
+        <div class="col">
+          <h2>5. The pit</h2>
+          <p style="font-size:0.55em; color:var(--nord4);">Every driver <strong>starts in the pit</strong>. The server calls <code>POST /pit</code> every tick until you leave.</p>
+          <p style="font-size:0.55em; color:var(--nord4);">You receive a <code>PitView</code>:</p>
+          <pre><code class="language-json" data-trim>
+{
+  "carsOnTrack": [
+    { "driverNumber": 7,
+      "lane": 0,
+      "position": 1842.5,
+      "speed": 58.3 }
+  ],
+  "carsInPit": [
+    { "order": 0, "driverNumber": 42 }
+  ]
+}
+          </code></pre>
+          <p style="font-size:0.55em; color:var(--nord4);">Respond with:</p>
+          <pre><code class="language-json" data-trim>
+{ "leavePit": true }
+          </code></pre>
+        </div>
+        <div class="col" style="padding-top:2em;">
+          <h3>When to leave?</h3>
+          <p style="font-size:0.5em; color:var(--nord4);">The simplest strategy: leave immediately.</p>
+          <p style="font-size:0.5em; color:var(--nord4);">A smarter strategy: use <code>carsOnTrack</code> to find a gap — or time a slipstream. You can see every car's <code>position</code>, <code>speed</code> and <code>lane</code>.</p>
+
+          <div class="callout info" style="margin-top:1.5em;">&#128161; During practice and qualifying, you can re-enter the pit by setting <code>enterPit: true</code> in your <code>DriverAction</code>. Pitting is not available during the race.</div>
+          <div class="callout info">&#128161; Cars leave the pit on lane 2 (pit lane) at position 3600m, travelling at 100 km/h. The pit lane is 150m long.</div>
+          <div class="callout warn">&#9888;&#65039; Only one car can leave the pit per tick — first come, first served by <code>order</code>.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 7: Driving -->
+    <section>
+      <div class="two-cols">
+        <div class="col">
+          <h2>6. Driving</h2>
+          <p style="font-size:0.55em; color:var(--nord4);">Once on track, the server calls <code>POST /drive</code> every tick. You receive a <code>DriverView</code>:</p>
+          <pre><code class="language-json" data-trim>
+{
+  "order": 3,
+  "driverNumber": 42,
+  "pedal": 4,
+  "steer": 0,
+  "speed": 52.7,
+  "lane": 0,
+  "crashed": false,
+  "segments": { ... },
+  "cars": [ ... ]
+}
+          </code></pre>
+          <p style="font-size:0.55em; color:var(--nord4);">Respond with a <code>DriverAction</code>:</p>
+          <pre><code class="language-json" data-trim>
+{
+  "pedal": 5,
+  "steer": 0,
+  "enterPit": false
+}
+          </code></pre>
+        </div>
+        <div class="col" style="padding-top:2em;">
+          <h3>Controls</h3>
+          <table>
+            <thead><tr><th>Field</th><th>Range</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>pedal</code></td><td>-5 .. 5</td><td>Negative = brake, positive = throttle</td></tr>
+              <tr><td><code>steer</code></td><td>-1, 0, 1</td><td>-1 = left, +1 = right</td></tr>
+              <tr><td><code>enterPit</code></td><td>bool</td><td>Enter pit at next pit entry</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 8: Segments -->
+    <section>
+      <div class="two-cols">
+        <div class="col">
+          <h2>7. Segments</h2>
+          <p style="font-size:0.55em; color:var(--nord4);">A window of track from 10 segments behind to 20 ahead. Each offset has all 5 lanes with <code>radius</code> and <code>distance</code>:</p>
+          <pre><code class="language-json" data-trim>
+"segments": {
+  "-1": {
+    "-2": { "radius": 867.66, "distance": -10.98 },
+    "-1": { "radius": 867.31, "distance": -10.98 },
+    "0":  { "radius": 866.96, "distance": -10.98 },
+    "1":  { "radius": 866.63, "distance": -10.98 },
+    "2":  { "radius": 866.31, "distance": -10.98 }
+  },
+  "0": {
+    "-2": { "radius": 1018.42, "distance": -0.98 },
+    "-1": { "radius": 1018.16, "distance": -0.98 },
+    "0":  { "radius": 1017.91, "distance": -0.98 },
+    "1":  { "radius": 1017.67, "distance": -0.98 },
+    "2":  { "radius": 1017.43, "distance": -0.98 }
+  },
+  "1": { ... },
+  ...
+  "20": { ... }
+}
+          </code></pre>
+        </div>
+        <div class="col" style="padding-top:2em;">
+          <h3>Radius &amp; cornering</h3>
+          <p style="font-size:0.5em; color:var(--nord4);"><code>radius</code> can be positive (right corner) or negative (left corner). Only the <strong>absolute value</strong> matters for your speed limit.</p>
+          <p style="font-size:0.5em; color:var(--nord4);">Large absolute values (e.g. 999999) = straight. Small absolute values = tight corner.</p>
+
+          <h3 style="margin-top:1em;">Crashing</h3>
+          <p style="font-size:0.5em; color:var(--nord4);">If your speed exceeds the maximum for a segment's radius, you crash: your car is <strong>stunned</strong> for ~1 second and placed on a random gravel lane (lane -2 or +2). While stunned, steering is locked and gravel caps your speed at 30 km/h.</p>
+
+          <div class="callout warn">&#9888;&#65039; Look ahead at the <code>radius</code> values in upcoming segments and brake <em>before</em> you enter the corner — not during it.</div>
+          <div class="callout info">&#128161; <code>distance</code> tells you how far each segment is — use it to judge when to start braking.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 9: Cars -->
+    <section>
+      <div class="two-cols">
+        <div class="col">
+          <h2>8. Other cars</h2>
+          <p style="font-size:0.55em; color:var(--nord4);"><code>cars</code> — every other car in your segment window:</p>
+          <pre><code class="language-json" data-trim>
+"cars": [
+  {
+    "order": 0,
+    "driverNumber": 7,
+    "braking": false,
+    "speed": 195.0,
+    "lane": 0,
+    "distance": 42.5
+  },
+  {
+    "order": 4,
+    "driverNumber": 33,
+    "braking": true,
+    "speed": 165.1,
+    "lane": -1,
+    "distance": -15.96
+  }
+]
+          </code></pre>
+        </div>
+        <div class="col" style="padding-top:2em; font-size:0.85em;">
+          <h3>Fields</h3>
+          <table>
+            <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>order</code></td><td>Evaluation order (0 = moves first, largest gap ahead)</td></tr>
+              <tr><td><code>distance</code></td><td>Signed — positive = ahead, negative = behind</td></tr>
+              <tr><td><code>lane</code></td><td>Their actual lane (-2 to +2)</td></tr>
+              <tr><td><code>braking</code></td><td>True if their last pedal was negative</td></tr>
+              <tr><td><code>speed</code></td><td>Their current speed (km/h)</td></tr>
+            </tbody>
+          </table>
+
+          <h3 style="margin-top:1em;">Car-to-car collisions</h3>
+          <p style="font-size:0.5em; color:var(--nord4);">If you end up within 5m of another car on the <strong>same lane</strong>, you collide.</p>
+          <p style="font-size:0.5em; color:var(--nord4);">In phases with collisions enabled (FP2, Qualifying, Race): you're stunned and placed on gravel — same as a corner crash.</p>
+          <p style="font-size:0.5em; color:var(--nord4);">In FP1 (collisions off): you see <code>crashed: true</code> for one tick but keep driving normally.</p>
+
+          <div class="callout info">&#128161; Use <code>braking</code> and <code>speed</code> to avoid rear-ending a slower car. Change lanes early!</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 10: Putting it together -->
+    <section>
+      <div class="two-cols">
+        <div class="col">
+          <h2>9. Putting it together</h2>
+          <p style="font-size:0.5em; color:var(--nord4);">You're at 210 km/h on lane 0. Here's what's ahead (lane 0 only):</p>
+          <pre style="font-size:0.32em;"><code class="language-text" data-trim>
+offset  radius     distance
+   0     2003.1      -0.6m  ← you are here
+   1      940.2       9.4m
+   2      321.6      19.4m  ← narrowing
+   3      135.4      29.3m
+   4       73.1      39.3m  ← getting tight
+   5       51.4      49.3m
+   6       44.4      59.2m  ← corner apex
+   7       42.8      69.2m  ← tightest!
+   8       43.2      79.2m
+   9       43.9      89.1m
+  10       43.9      99.1m  ← opening up
+          </code></pre>
+          <p style="font-size:0.5em; color:var(--nord4);">Car #7 is braking at 190 km/h, 40m ahead on your lane.</p>
+        </div>
+        <div class="col" style="padding-top:2em; font-size:0.85em;">
+          <h3>What should you do?</h3>
+          <p style="font-size:0.55em; color:var(--nord14);">1. Radius is dropping fast — a tight right corner starts in ~20m</p>
+          <p style="font-size:0.55em; color:var(--nord14);">2. The tightest point (radius ~43) is at ~69m — you need to be slow enough by then</p>
+          <p style="font-size:0.55em; color:var(--nord14);">3. Car #7 is braking ahead on your lane — collision risk if you don't slow down or change lane</p>
+
+          <h3 style="margin-top:0.8em;">Options</h3>
+          <p style="font-size:0.55em; color:var(--nord4);"><strong>Safe:</strong> <code>{ "pedal": -5, "steer": 0 }</code> — full brake, stay in lane behind #7</p>
+          <p style="font-size:0.55em; color:var(--nord4);"><strong>Aggressive:</strong> <code>{ "pedal": -3, "steer": -1 }</code> — brake and move left to overtake into the corner</p>
+
+          <div class="callout warn">&#9888;&#65039; At 210 km/h with radius 43 ahead, crashing is certain if you don't brake. Start early!</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 11: Public API endpoints -->
+    <section>
+      <h2>10. Public API</h2>
+      <p style="font-size:0.55em; color:var(--nord4);">These endpoints on the race server are available to everyone — useful for monitoring and strategy:</p>
+
+      <table>
+        <thead><tr><th>Endpoint</th><th>Method</th><th>What it returns</th></tr></thead>
+        <tbody>
+          <tr><td><code>/api/status</code></td><td>GET</td><td>Current phase, start/end times, lap count during race</td></tr>
+          <tr><td><code>/api/standings</code></td><td>GET</td><td>Standings for the current phase (position, best lap, laps completed)</td></tr>
+<tr><td><code>/api/fastestLaps/{name}</code></td><td>GET</td><td>Segment-by-segment speeds for a driver's fastest lap</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout info">&#128161; Use <code>/api/status</code> to detect phase changes and adapt your strategy. Use <code>/api/fastestLaps</code> to analyse where you're losing time compared to others.</div>
+      <div class="callout info">&#128161; Full spec &rarr; download <strong>Public API spec</strong> from the top bar.</div>
+    </section>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.2.1/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.2.1/plugin/highlight/highlight.min.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    controls: false,
+    progress: false,
+    transition: 'slide',
+    plugins: [RevealHighlight]
+  });
+
+  const topbar = document.getElementById('topbar');
+  Reveal.on('slidechanged', event => {
+    if (event.currentSlide.dataset.topbar === 'hide') {
+      topbar.classList.add('hidden');
+    } else {
+      topbar.classList.remove('hidden');
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -33,7 +33,7 @@ import nl.johannisk.game.startGameLoop
 import nl.johannisk.game.startPersistWorker
 import kotlin.collections.forEach
 
-val isServer = false
+val isServer = true
 val isClient = !isServer
 
 fun main(args: Array<String>) {
