@@ -22,9 +22,6 @@ import nl.johannisk.rest.WeekendConfigRequest
 import nl.johannisk.rest.createPodium
 
 fun Application.configureRouting() {
-    install(ContentNegotiation) {
-        json()
-    }
     install(Authentication) {
         basic("auth-basic") {
             realm = "F0 Admin"

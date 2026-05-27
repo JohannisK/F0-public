@@ -18,6 +18,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import nl.johannisk.db.configureDatabase
 import nl.johannisk.dummydrivers.Driver
@@ -40,6 +41,9 @@ fun main(args: Array<String>) {
 }
 
 fun Application.module() {
+    install(ContentNegotiation) {
+        json()
+    }
     if(isServer) {
         configureDatabase()
         restoreWeekendState()
@@ -72,7 +76,7 @@ fun Application.module() {
                     client.post(
                        /* "${driver.getHost()}:${
                             environment.config.property("ktor.deployment.port").getString()
-                        }*/"http://192.168.1.37:8080/driver"
+                        }*/"http://localhost:8080/driver"
                     ) {
                         contentType(ContentType.Application.Json)
                         setBody(jsonString)
@@ -89,9 +93,6 @@ fun Application.module() {
 }
 
 private fun Application.configureRouting(drivers: List<Driver>) {
-    install(ContentNegotiation) {
-        json()
-    }
     routing {
         drivers.forEach { driver ->
             route(driver.getRoute()) {
