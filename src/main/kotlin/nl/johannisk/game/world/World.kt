@@ -48,7 +48,19 @@ object World {
             it.car.driveStats.position,
             it.car.driveStats.segment,
             it.car.driveStats.positionInSegment,
-            it.car.driveStats.speed
-        ) }
+            it.car.driveStats.speed,
+            false
+        ) } + driversInPit.map { CarPositionResponse(
+            it.name,
+            it.number,
+            it.car.livery1,
+            it.car.livery2,
+            2,
+            3590.0 - (5 * driversInPit.indexOf(it)),
+            0,
+            0.0,
+            0.0,
+            true
+        )}
     }
 }

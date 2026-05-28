@@ -169,11 +169,19 @@ private fun detectCollision(driver: Driver, m: Movement): Collision? =
         .minByOrNull { it.fwd }
 
 /**
- * Step 5 — walk every segment boundary we crossed this tick, truncated at the
- * collision point (segments beyond it were never reached). Every entered boundary
- * is added to [entries] — including the one the driver couldn't corner at —
- * so `lapStats.segmentSpeeds` doesn't silently lose the crash segment. The first
- * entry whose speed exceeds the corner max is returned as [cornerCrash].
+ * Step 5 — walk every segment boundary we crossed this tick. Every entered
+ * boundary is added to [entries] — including the one the driver couldn't corner
+ * at — so `lapStats.segmentSpeeds` doesn't silently lose the crash segment. The
+ * first entry whose speed exceeds the corner max is returned as [cornerCrash].
+ *
+ * Truncation rules:
+ * - Corner crashes always break the walk: the car is repositioned to gravel, so
+ *   segments past the crash point were never reached.
+ * - Car-on-car collisions only truncate when the current phase has
+ *   `collisions == true` (real reposition). In non-collision phases the motion
+ *   completes through and past the other car, so we must keep recording all
+ *   crossed segments — otherwise `lapStats.segmentSpeeds` is missing ids and
+ *   the size==totalSegments lap-count check never fires.
  */
 private fun collectSegments(
     physics: CarPhysics,
@@ -189,7 +197,7 @@ private fun collectSegments(
         id = (id + 1) % track.totalSegments
         val enteredSegment = track.getSegment(id, m.oldLane) ?: continue
         val distanceToEntry = (enteredSegment.distance - m.oldPosition + m.laneLength) % m.laneLength
-        if (collision != null && distanceToEntry > collision.fwd) break
+        if (collision != null && distanceToEntry > collision.fwd && Weekend.current.collisions) break
         val fraction = if (m.distance > 0.0) (distanceToEntry / m.distance).coerceIn(0.0, 1.0) else 1.0
         val entrySpeed = m.oldSpeed + (m.newSpeed - m.oldSpeed) * fraction
         val allowedSpeed = physics.cornerMaxSpeed(enteredSegment.radius)

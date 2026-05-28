@@ -12,5 +12,6 @@ data class CarPositionResponse(
     val position: Double,
     val segment: Int,
     val positionInSegment: Double,
-    val speed: Double
+    val speed: Double,
+    val inPit: Boolean
 )
