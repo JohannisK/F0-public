@@ -28,7 +28,8 @@ data class DriverPodiumEntry(
     val bestLapByPhase: Map<String, Long>,
     val lapsByPhase: Map<String, Int>,
     val topSpeed: Double,
-    val crashes: Int
+    val crashes: Int,
+    val collisions: Int
 )
 
 @Serializable
@@ -36,7 +37,9 @@ data class HonoraryMentions(
     val topSpeed: TopSpeedMention?,
     val bestLap: BestLapMention?,
     val mostCrashes: CrashMention?,
-    val cleanestDriver: CleanestDriverMention?
+    val cleanestDriver: CleanestDriverMention?,
+    val mostCollisions: MostCollisionsMention?,
+    val fewestCollisions: FewestCollisionsMention?
 )
 
 @Serializable
@@ -66,6 +69,20 @@ data class CleanestDriverMention(
     val driverName: String,
     val driverNumber: Int,
     val crashes: Int
+)
+
+@Serializable
+data class MostCollisionsMention(
+    val driverName: String,
+    val driverNumber: Int,
+    val collisions: Int
+)
+
+@Serializable
+data class FewestCollisionsMention(
+    val driverName: String,
+    val driverNumber: Int,
+    val collisions: Int
 )
 
 
@@ -98,7 +115,8 @@ fun createPodium(): PodiumResponse {
                 bestLapByPhase = perPhaseBest,
                 lapsByPhase = perPhaseLaps,
                 topSpeed = driver.car.weekendStats.maxSpeed,
-                crashes = driver.car.weekendStats.crashCount
+                crashes = driver.car.weekendStats.crashCount,
+                collisions = driver.car.weekendStats.collisionCount
             )
         }
 
@@ -124,6 +142,14 @@ fun createPodium(): PodiumResponse {
         .minByOrNull { it.car.weekendStats.crashCount }
         ?.let { CleanestDriverMention(it.name, it.number, it.car.weekendStats.crashCount) }
 
+    val mostCollisionsMention = drivers
+        .maxByOrNull { it.car.weekendStats.collisionCount }
+        ?.let { MostCollisionsMention(it.name, it.number, it.car.weekendStats.collisionCount) }
+
+    val fewestCollisionsMention = drivers
+        .minByOrNull { it.car.weekendStats.collisionCount }
+        ?.let { FewestCollisionsMention(it.name, it.number, it.car.weekendStats.collisionCount) }
+
     return PodiumResponse(
         finalized = finalized,
         standings = standings,
@@ -131,7 +157,9 @@ fun createPodium(): PodiumResponse {
             topSpeed = topSpeedMention,
             bestLap = bestLapMention,
             mostCrashes = mostCrashesMention,
-            cleanestDriver = cleanestDriverMention
+            cleanestDriver = cleanestDriverMention,
+            mostCollisions = mostCollisionsMention,
+            fewestCollisions = fewestCollisionsMention
         )
     )
 }

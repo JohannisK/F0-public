@@ -38,6 +38,7 @@ object Cars : Table("cars") {
     val weekendBestLap = long("weekend_best_lap").nullable()
     val weekendMaxSpeed = double("weekend_max_speed")
     val weekendCrashCount = integer("weekend_crash_count")
+    val weekendCollisionCount = integer("weekend_collision_count")
     val weekendLapCount = integer("weekend_lap_count")
     val weekendFastestLapSegmentSpeeds = text("weekend_fastest_lap_segment_speeds")
 
@@ -72,6 +73,7 @@ object PhaseStatsTable : Table("phase_stats") {
     val bestLap = long("best_lap").nullable()
     val maxSpeed = double("max_speed")
     val crashCount = integer("crash_count")
+    val collisionCount = integer("collision_count")
     val lapCount = integer("lap_count")
     val fastestLapSegmentSpeeds = text("fastest_lap_segment_speeds")
 

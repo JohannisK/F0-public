@@ -54,6 +54,7 @@ object DriverRepository {
                     it[weekendBestLap] = w.bestLap
                     it[weekendMaxSpeed] = w.maxSpeed
                     it[weekendCrashCount] = w.crashCount
+                    it[weekendCollisionCount] = w.collisionCount
                     it[weekendLapCount] = w.lapCount
                     it[weekendFastestLapSegmentSpeeds] = encodeSegmentSpeeds(w.fastestLapSegmentSpeeds)
                     it[lapStartTime] = l.startTime
@@ -69,6 +70,7 @@ object DriverRepository {
                         it[bestLap] = p.bestLap
                         it[maxSpeed] = p.maxSpeed
                         it[crashCount] = p.crashCount
+                        it[collisionCount] = p.collisionCount
                         it[lapCount] = p.lapCount
                         it[fastestLapSegmentSpeeds] = encodeSegmentSpeeds(p.fastestLapSegmentSpeeds)
                     }
@@ -101,6 +103,7 @@ object DriverRepository {
         bestLap = this[PhaseStatsTable.bestLap],
         maxSpeed = this[PhaseStatsTable.maxSpeed],
         crashCount = this[PhaseStatsTable.crashCount],
+        collisionCount = this[PhaseStatsTable.collisionCount],
         lapCount = this[PhaseStatsTable.lapCount],
         fastestLapSegmentSpeeds = decodeSegmentSpeeds(this[PhaseStatsTable.fastestLapSegmentSpeeds]),
     )
@@ -128,6 +131,7 @@ object DriverRepository {
                 bestLap = this[Cars.weekendBestLap],
                 maxSpeed = this[Cars.weekendMaxSpeed],
                 crashCount = this[Cars.weekendCrashCount],
+                collisionCount = this[Cars.weekendCollisionCount],
                 lapCount = this[Cars.weekendLapCount],
                 fastestLapSegmentSpeeds = decodeSegmentSpeeds(this[Cars.weekendFastestLapSegmentSpeeds]),
             ),

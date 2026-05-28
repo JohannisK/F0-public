@@ -242,9 +242,13 @@ private fun resolveOutcome(
     if (cornerCrash != null) {
         log.info("${driver.name} did not make the corner at ${cornerCrash.id}. ${cornerCrash.entrySpeed} was more then ${cornerCrash.allowedSpeed}")
         stats.crashed = STUN_TICKS
+        driver.car.phase.crashCount++
+        driver.car.weekendStats.crashCount++
     } else {
         log.info("${driver.name} drove into ${collision?.other?.name} at ${collision?.other?.car?.driveStats?.segment}")
         stats.collided = if (collisionsOn) STUN_TICKS else 1
+        driver.car.phase.collisionCount++
+        driver.car.weekendStats.collisionCount++
     }
 
     val actuallyReposition = cornerCrash != null || collisionsOn

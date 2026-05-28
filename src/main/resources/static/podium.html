@@ -293,6 +293,7 @@
                         <div class="podium-stat">Weekend Laps: <strong>${totalWeekendLaps(entry)}</strong></div>
                         <div class="podium-stat">Top Speed: <strong>${formatSpeed(entry.topSpeed)}</strong></div>
                         <div class="podium-stat">Crashes: <strong>${escapeHtml(entry.crashes)}</strong></div>
+                        <div class="podium-stat">Collisions: <strong>${escapeHtml(entry.collisions)}</strong></div>
                     </div>
                 `;
             }).join('');
@@ -336,6 +337,24 @@
                     </div>
                 `);
             }
+            if (m.mostCollisions) {
+                cards.push(`
+                    <div class="mention-card">
+                        <div class="mention-label">🚗 Most Collisions</div>
+                        <div class="mention-driver">${escapeHtml(m.mostCollisions.driverName)} <span class="num">#${escapeHtml(m.mostCollisions.driverNumber)}</span></div>
+                        <div class="mention-value">${escapeHtml(m.mostCollisions.collisions)} collision${m.mostCollisions.collisions === 1 ? '' : 's'}</div>
+                    </div>
+                `);
+            }
+            if (m.fewestCollisions) {
+                cards.push(`
+                    <div class="mention-card">
+                        <div class="mention-label">🤝 Fewest Collisions</div>
+                        <div class="mention-driver">${escapeHtml(m.fewestCollisions.driverName)} <span class="num">#${escapeHtml(m.fewestCollisions.driverNumber)}</span></div>
+                        <div class="mention-value">${escapeHtml(m.fewestCollisions.collisions)} collision${m.fewestCollisions.collisions === 1 ? '' : 's'}</div>
+                    </div>
+                `);
+            }
             return cards.join('');
         }
 
@@ -373,6 +392,7 @@
                         ${phaseCells}
                         <td class="mono">${formatSpeed(e.topSpeed)}</td>
                         <td class="mono">${escapeHtml(e.crashes)}</td>
+                        <td class="mono">${escapeHtml(e.collisions)}</td>
                     </tr>
                 `;
             }).join('');
@@ -386,6 +406,7 @@
                             ${groupHeaders}
                             <th rowspan="2">Top Speed</th>
                             <th rowspan="2">Crashes</th>
+                            <th rowspan="2">Collisions</th>
                         </tr>
                         <tr>
                             ${subHeaders}

@@ -126,7 +126,7 @@ data class FreePractise2(var fp2Start: Instant, var fp2End: Instant) : Phase {
             }
 
     override fun sorted(allDrivers: List<Driver>): Collection<Driver> {
-        return allDrivers.sortedWith(compareByDescending(nullsLast()) { it.car.previousPhase.bestLap })
+        return allDrivers.sortedWith(compareBy(nullsLast()) { it.car.previousPhase.bestLap })
     }
 }
 
@@ -174,7 +174,7 @@ data class Race(var raceStart: Instant, var laps: Int) : Phase {
     override val canModifyCar = false
     override val status: StatusResponse
         get() = StatusResponse(key, raceStart, null, laps,
-            World.drivers.maxOfOrNull { it.car.phase.lapCount + 1 }?.coerceAtMost(laps)?.or(1)
+            (World.drivers.maxOfOrNull { it.car.phase.lapCount + 1 } ?: 1).coerceAtMost(laps)
         )
     override val standings: List<DriverStandingResponse>
         get() = World.drivers
