@@ -50,13 +50,15 @@ data class PreSeason(var fp1Start: Instant) : Phase {
     override val status: StatusResponse
         get() = StatusResponse(key, null, fp1Start, null, null)
     override val standings: List<DriverStandingResponse>
-        get() = (World.driversOnTrack + World.driversInPit).map {
+        get() = World.drivers
+            .sortedBy { it.order }
+            .mapIndexed { index, driver ->
                 DriverStandingResponse(
-                    null,
-                    it.number,
-                    it.name,
-                    it.car.livery1,
-                    it.car.livery2,
+                    index + 1,
+                    driver.number,
+                    driver.name,
+                    driver.car.livery1,
+                    driver.car.livery2,
                     null,
                     0
                 )
