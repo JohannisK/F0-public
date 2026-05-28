@@ -29,7 +29,7 @@ services:
       JAVA_TOOL_OPTIONS: "-Xmx8g -XX:+UseZGC"
       DATABASE_URL: jdbc:postgresql://postgres:5432/f0
       DATABASE_USER: f0
-      DATABASE_PASSWORD: f0
+      DATABASE_PASSWORD: f0-848235826867458726358265rwrfeuyvcq34iuyvfujvjqvc4fvrauvgjagchfjvrhda
     ports:
       - "8080:8080"
 
