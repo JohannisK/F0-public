@@ -239,7 +239,7 @@ class Podium() : Phase {
     override val collisions = false
     override val canPit = false
     override val shouldUpdate: Boolean
-        get() = false
+        get() = true
     override val canRegister = false
     override val canModifyCar = false
     override val status: StatusResponse
