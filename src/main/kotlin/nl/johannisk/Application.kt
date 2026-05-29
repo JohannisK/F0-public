@@ -1,37 +1,22 @@
 package nl.johannisk
 
-import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
-import io.ktor.serialization.kotlinx.json.json
+import io.ktor.client.*
+import io.ktor.client.request.*
+import io.ktor.http.*
+import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
-import io.ktor.server.application.install
-import io.ktor.server.netty.EngineMain
-import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.server.request.receive
-import io.ktor.server.response.respond
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
-import io.ktor.server.routing.route
-import io.ktor.server.routing.routing
-import kotlinx.coroutines.delay
+import io.ktor.server.netty.*
+import io.ktor.server.plugins.contentnegotiation.*
+import io.ktor.server.request.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
 import kotlinx.coroutines.launch
 import nl.johannisk.db.configureDatabase
-import nl.johannisk.dummydrivers.Driver
-import nl.johannisk.dummydrivers.DriverAction
-import nl.johannisk.dummydrivers.DriverView
-import nl.johannisk.dummydrivers.DummyDrivers
-import nl.johannisk.dummydrivers.PitAction
-import nl.johannisk.dummydrivers.PitView
+import nl.johannisk.dummydrivers.*
 import nl.johannisk.game.restoreWeekendState
 import nl.johannisk.game.restoreWorldState
 import nl.johannisk.game.startGameLoop
 import nl.johannisk.game.startPersistWorker
-import kotlin.collections.forEach
 
 val isServer = true
 val isClient = !isServer
@@ -76,7 +61,7 @@ fun Application.module() {
                     client.post(
                        /* "${driver.getHost()}:${
                             environment.config.property("ktor.deployment.port").getString()
-                        }*/"http://localhost:8080/driver"
+                        }*/"http://192.168.1.39:8080/driver"
                     ) {
                         contentType(ContentType.Application.Json)
                         setBody(jsonString)

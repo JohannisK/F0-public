@@ -338,6 +338,7 @@ private fun recordSegmentEntries(
                 val lap = driver.car.lapStats
                 lap.endTime = crossingTime
                 driver.car.phase.lapCount++
+                driver.car.weekendStats.lapCount++
                 if (driver.car.phase.bestLap == null || (lap.startTime != null && (lap.endTime!! - lap.startTime!!) < driver.car.phase.bestLap!!)) {
                     driver.car.phase.bestLap = lap.endTime!! - lap.startTime!!
                     driver.car.phase.fastestLapSegmentSpeeds = lap.segmentSpeeds

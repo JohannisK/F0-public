@@ -8,7 +8,7 @@ package nl.johannisk.dummydrivers
  * `http://localhost` — override only when the route should live elsewhere.
  */
 
-private const val DEFAULT_HOST = "http://localhost"
+private const val DEFAULT_HOST = "http://192.168.1.23"
 
 abstract class Bot(
     private val number: Int,
