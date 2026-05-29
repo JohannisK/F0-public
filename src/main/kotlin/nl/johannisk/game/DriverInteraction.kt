@@ -112,6 +112,9 @@ private suspend inline fun <reified T> poll(driver: Driver, path: String, body: 
     } catch (e: Exception) {
         driver.errorCount++
         log.warn("{} poll /{} failed (errorCount={}): {}", driver.name, path, driver.errorCount, e.message)
+        if(driver.errorCount > 20) {
+            driver.car.driveStats.inPit = true
+        }
         null
     }
 }
