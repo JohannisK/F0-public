@@ -162,6 +162,7 @@
 <div class="top-bar hidden" id="topbar">
   <span class="top-bar-title">F0 — Driver Guide</span>
   <div class="top-bar-links">
+      <a href="http://192.168.1.39:3000" target="_blank">Frontend</a>
     <a href="/presentation/openapi-driver.yml" download>&#128229; Driver API spec</a>
     <a href="/presentation/openapi-public.yml" download>&#128229; Public API spec</a>
   </div>
@@ -178,7 +179,38 @@
       </div>
     </section>
 
-    <!-- Slide 2: Registration -->
+    <!-- Slide 2: Introduction -->
+    <section>
+      <h2>Introduction</h2>
+      <ul style="list-style: none; padding: 0; text-align: center; font-size: 1.2em; line-height: 2em; margin-top: 1.5em;">
+        <li>Code game</li>
+        <li>Since 2013</li>
+        <li><s>Raspberry Pi (Zero)</s></li>
+      </ul>
+    </section>
+
+    <!-- Slide 3: History -->
+    <section>
+      <h2>History</h2>
+      <table style="font-size: 0.5em; margin-top: 0.5em;">
+        <thead><tr><th style="width: 12%;">Year</th><th>Game</th><th>Author</th></tr></thead>
+        <tbody>
+          <tr><td><strong>2013</strong></td><td>Priemgetallen berekenen</td><td>Albert</td></tr>
+          <tr><td><strong>2015</strong></td><td>(Niet zo) random getallen raden</td><td>Riccardo</td></tr>
+          <tr><td><strong>2017</strong></td><td>Codes kraken</td><td>Niels</td></tr>
+          <tr><td><strong>2018</strong></td><td>The grid</td><td>Robin</td></tr>
+          <tr><td><strong>2019</strong></td><td>Crack the locks!</td><td>Jeroen Bruinink</td></tr>
+          <tr><td><strong>2020</strong></td><td>JDriven does Countdown!</td><td>Jorrit</td></tr>
+          <tr><td><strong>2021</strong></td><td>Lingo</td><td>Jeroen Bruinink</td></tr>
+          <tr><td><strong>2022</strong></td><td>Kamertje verhuren</td><td>Riccardo / Dennis</td></tr>
+          <tr><td><strong>2023</strong></td><td>Raspberry Runaround</td><td>Jacob / Auke</td></tr>
+          <tr><td><strong>2024</strong></td><td>World of Wumpus</td><td>Riccardo / Jeroen</td></tr>
+          <tr><td><strong>2025</strong></td><td>Raspberry Byte Brawl</td><td>Johan / Dennis</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Slide 4: Registration -->
     <section>
       <div class="two-cols">
         <div class="col">
@@ -441,7 +473,7 @@ GET /heartbeat HTTP/1.1
           <p style="font-size:0.5em; color:var(--nord4);">In phases with collisions enabled (FP2, Qualifying, Race): you're stunned and placed on gravel — same as a corner crash.</p>
           <p style="font-size:0.5em; color:var(--nord4);">In FP1 (collisions off): you see <code>crashed: true</code> for one tick but keep driving normally.</p>
 
-          <div class="callout info">&#128161; Use <code>braking</code> and <code>speed</code> to avoid rear-ending a slower car. Change lanes early!</div>
+          <div class="callout info">&#128161; Use <code>braking</code> and <code>speed</code> to avoid rear-ending a slower car, but don't forget the slipstream... you know... risk vs. ...</div>
         </div>
       </div>
     </section>
@@ -499,6 +531,26 @@ offset  radius     distance
 
       <div class="callout info">&#128161; Use <code>/api/status</code> to detect phase changes and adapt your strategy. Use <code>/api/fastestLaps</code> to analyse where you're losing time compared to others.</div>
       <div class="callout info">&#128161; Full spec &rarr; download <strong>Public API spec</strong> from the top bar.</div>
+    </section>
+
+    <!-- Slide 12: The FIA -->
+    <section>
+      <h2>The FIA</h2>
+      <div style="display: flex; gap: 3rem; justify-content: center; align-items: center; margin-top: 1em;">
+        <div style="text-align: center;">
+          <img src="/presentation/johan.png" alt="Johan" style="width: 220px; height: 220px; object-fit: cover; object-position: center 25%; border-radius: 50%; border: 3px solid var(--nord8);" />
+          <div style="margin-top: 0.5em; font-size: 0.7em; color: var(--nord8);">Johan</div>
+        </div>
+        <div style="text-align: center;">
+          <img src="/presentation/dennis.png" alt="Dennis" style="width: 220px; height: 220px; object-fit: cover; object-position: center 25%; border-radius: 50%; border: 3px solid var(--nord8);" />
+          <div style="margin-top: 0.5em; font-size: 0.7em; color: var(--nord8);">Dennis</div>
+        </div>
+      </div>
+      <ul style="font-size: 0.55em; line-height: 1.7em; margin-top: 1.2em; list-style: none; padding: 0; text-align: center;">
+        <li>&#128221; Questions and complaints can be filed</li>
+        <li>&#128220; Extra rules can be imposed</li>
+        <li style="color: var(--nord11);"><strong>&#9940; And yes &mdash; there <em>is</em> a DQ button.</strong></li>
+      </ul>
     </section>
 
   </div>
