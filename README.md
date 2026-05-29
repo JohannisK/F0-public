@@ -9,6 +9,66 @@ everything you can do to make it actually fast.
 
 ---
 
+## Running the server
+
+The server needs a Postgres database and a JVM (Kotlin/JVM 21, Ktor 3).
+
+### Option A — everything in Docker
+
+Brings up Postgres **and** the app together:
+
+```bash
+docker compose up --build
+```
+
+The app is then on <http://localhost:8080>.
+
+### Option B — local dev (`./gradlew run`)
+
+`./gradlew run` only starts the app, so you need a Postgres running first. The
+simplest way is to start just the database from the compose file:
+
+```bash
+docker compose up -d postgres   # Postgres on localhost:5433
+./gradlew run                   # app on http://localhost:8080
+```
+
+The app reads its database connection from env vars, falling back to the local
+Postgres above if they're unset:
+
+| Env var            | Default                                  |
+|--------------------|------------------------------------------|
+| `DATABASE_URL`     | `jdbc:postgresql://localhost:5433/f0`    |
+| `DATABASE_USER`    | `f0`                                     |
+| `DATABASE_PASSWORD`| (see `application.yaml` / compose)       |
+
+> **Migrations are manual.** `SchemaUtils.create` only creates *missing* tables;
+> it never alters existing columns. After a schema change, drop `pgdata/` (or run
+> the `ALTER TABLE` by hand) before starting.
+
+### Set the weekend schedule
+
+A fresh server has no useful schedule, so **nothing will run until you set one**.
+Open the admin config page and pick the timings:
+
+1. Go to <http://localhost:8080/weekend-config.html>.
+2. Sign in when prompted with the admin basic-auth credentials (user `admin`,
+   password from `Routing.kt`).
+3. Hit a **Quick Preset** (e.g. *Start from Now* or *Start in 5 minutes*) to fill
+   in the standard FP1 → FP2 → Qualifying → Race schedule, or set each phase's
+   start time / duration (and the race lap count) by hand.
+4. Click **Save Configuration**.
+
+The weekend advances through its six phases — `PRESEASON → FP1 → FP2 →
+Qualifying → Race → Podium` — based on these times. Drivers register during
+`PRESEASON`; once `FP1`'s start time passes, the world starts ticking and polling
+your driver. You can re-open the page any time to reschedule.
+
+Watch the action live at <http://localhost:8080/track-viewer.html>, and the final
+results at <http://localhost:8080/podium.html>.
+
+---
+
 ## TL;DR — the absolute minimum driver
 
 A car that just rolls out of the pit and idles on track is enough to be a
@@ -258,8 +318,6 @@ speed for each upcoming segment. A robust loop:
 3. Pick the most restrictive `pedal` that keeps every future entry speed
    ≤ that segment's `v_max`. Default to `pedal: +5` if every corner is fine.
 
-The reference dummy `dummydrivers/PerfectLapAI.kt` does exactly this.
-
 ### 7.2 Slipstream
 
 If another car on your lane is between **10 and 80 metres** ahead, your
@@ -339,7 +397,6 @@ down to 30 km/h.
 | Tune your AI against the real physics | `game/physics/CarPhysics.kt` |
 | Understand crash & collision rules in detail | `game/Driving.kt` |
 | See what counts as a lap | `recordSegmentEntries` in `game/Driving.kt` |
-| Sample fast reference AI | `dummydrivers/PerfectLapAI.kt` |
 | Tick rate / timeouts / config | `game/GameConfig.kt` |
 
 Good luck. See you on the grid.

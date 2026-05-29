@@ -4,6 +4,18 @@ ktor:
       - nl.johannisk.ApplicationKt.module
   deployment:
     port: 8080
+    # Netty connection capacity — defaults are tiny (queueLimit 16, runningLimit 10,
+    # group sizes ~parallelism/2). With dozens of drivers polling /api/* and the
+    # registration burst at startup we need a much larger acceptor + worker pool.
+    connectionGroupSize: 16
+    workerGroupSize: 32
+    callGroupSize: 128
+    requestQueueLimit: 4096
+    runningLimit: 512
+    shareWorkGroup: false
+    responseWriteTimeoutSeconds: 30
+    requestReadTimeoutSeconds: 30
+    tcpKeepAlive: true
 
 database:
   url: "$DATABASE_URL:jdbc:postgresql://localhost:5433/f0"
